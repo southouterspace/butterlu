@@ -74,7 +74,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
     <!-- Playfair is the wordmark's face as well as a frame font, so every page wants it early. -->
     <link rel="preload" href="/fonts/playfair-display-bold.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Filter chips need script (components/FilterBar.astro); without it the full grid shows. -->
-    <noscript><style>[data-filters] { display: none; }</style></noscript>
+    <noscript><style>[data-filters], [data-ideas], [data-side-adds] { display: none; }</style></noscript>
     {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
   </head>
   <body class="flex min-h-svh flex-col" data-page-type={pageType} data-handle={pageHandle}>
@@ -98,6 +98,14 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
           <span class="max-sm:sr-only">Cart</span>
           <span class={badgeVariants()} data-cart-count>0</span><span class="sr-only"> items</span>
         </a>
+        <!-- Fill the count before first paint, so a shopper with frames in the cart never
+             sees 0 jump to 2. The module script below keeps it current. -->
+        <script is:inline>
+          try {
+            const n = JSON.parse(localStorage.getItem('butterlu.cart.v1') || '[]').reduce((s, l) => s + (Number(l && l.quantity) || 0), 0);
+            document.currentScript.previousElementSibling.querySelector('[data-cart-count]').textContent = String(n);
+          } catch {}
+        </script>
       </div>
     </header>
     <nav id="menu-for" popover class="shop-panel" aria-labelledby="menu-for-title">
@@ -235,9 +243,9 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
     box-shadow: 0 0 40px oklch(0 0 0 / 0.14);
     translate: -100% 0;
     transition:
-      translate 200ms ease-in-out,
-      display 200ms allow-discrete,
-      overlay 200ms allow-discrete;
+      translate 250ms var(--ease-drawer),
+      display 250ms allow-discrete,
+      overlay 250ms allow-discrete;
   }
   .site-menu:popover-open {
     translate: 0 0;

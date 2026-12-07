@@ -1482,7 +1482,10 @@ function categoryEditor(handle: string): HTMLElement {
   const intro = textarea(c.intro, { maxlength: 400 });
   const body = textarea(c.body.join('\n\n'), { rows: 10 });
   const words = h('span', {});
-  const countWords = () => (words.textContent = `${body.value.split(/\s+/).filter(Boolean).length} words.`);
+  const countWords = () => {
+    const n = body.value.split(/\s+/).filter(Boolean).length;
+    words.textContent = `${n.toLocaleString('en-US')} ${n === 1 ? 'word' : 'words'}.`;
+  };
   body.addEventListener('input', countWords);
   countWords();
 

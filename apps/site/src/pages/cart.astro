@@ -2,7 +2,9 @@
 import Layout from '../Layout.astro';
 import { PRODUCTS, SHOP } from '../catalog/products';
 import { productIdeas } from '../catalog/copy';
-import { designKey } from '@butterlu/frame/design';
+import { SIDES } from '@butterlu/frame';
+import { MAX_SIDE_CHARS, designKey } from '@butterlu/frame/design';
+import { SHOW_PLACEHOLDERS } from '../lib/placeholders';
 import { buttonVariants, cn } from '../components/ui/variants';
 
 // Names and prices for display only. The checkout Worker prices every line itself.
@@ -33,14 +35,42 @@ const catalog = Object.fromEntries(
     },
   ]),
 );
+// Stage only (emilkowalski/skills break-ui): /cart?data=worst fills the cart with the
+// worst a real shopper can do (the longest names, every side near the 60-character limit,
+// one unbroken word, ten of each) so the page can be judged at its limits. It reads the
+// real cart otherwise, and production never ships it (scripts/lint-dist.mjs).
+const worst = SHOW_PLACEHOLDERS
+  ? [...PRODUCTS]
+      .filter((p) => Object.values(p.preset.sides).some((s) => s?.text))
+      .sort((a, b) => b.name.length - a.name.length)
+      .slice(0, 3)
+      .map((p, i) => {
+        const fontId = Object.values(p.preset.sides).find((s) => s?.text)!.fontId;
+        const long = [
+          'Happy 80th Birthday to the Best Grandpa Bartholomew Ever!!',
+          'Love Always From Alexandria, Maximilian, Evangeline & Theo',
+          'Est. 2027',
+          'Forever Our Favorite Person In The Whole Entire World, Gigi',
+        ];
+        const unbroken = 'Supercalifragilisticexpialidociousgrandparentsforeverandever';
+        const sides = Object.fromEntries(
+          SIDES.map((side, n) => [side, { fontId, text: (i === 1 ? unbroken : long[n]!).slice(0, MAX_SIDE_CHARS) }]),
+        );
+        const design = i === 2 ? p.preset : { ...p.preset, sides };
+        return { handle: p.handle, quantity: i === 2 ? 7 : 10, design, key: `${p.handle}|demo-${i}` };
+      })
+  : null;
 ---
 <Layout title="Your Cart | Butterlu" description="Review your personalized frames and check out." noindex>
   <h1 class="text-2xl md:text-3xl">Your cart</h1>
-  <div class="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start" data-cart data-catalog={JSON.stringify(catalog)}>
-    <p class="text-muted-foreground" data-empty>Your cart is empty. <a class="text-foreground underline" href="/collections/all">Find a frame</a></p>
+  <div class="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start" data-cart data-catalog={JSON.stringify(catalog)} data-demo-lines={worst ? JSON.stringify(worst) : undefined}>
+    <!-- The cart lives in the browser, so the page can't know what's in it until the script
+         reads it. It shows nothing rather than an "empty" that jumps away a moment later. -->
+    <p class="text-muted-foreground" data-empty hidden>Your cart is empty. <a class="text-foreground underline" href="/collections/all">Find a frame</a></p>
+    <noscript><p class="text-muted-foreground">Your cart needs JavaScript to show. <a class="text-foreground underline" href="/collections/all">Find a frame</a></p></noscript>
     <ul class="grid gap-3" data-lines></ul>
     <div class="grid gap-3 rounded-4xl bg-card p-5 shadow-sm ring-1 ring-foreground/5 md:sticky md:top-6" data-summary hidden>
-      <p class="flex justify-between text-base font-semibold">Subtotal <span data-subtotal></span></p>
+      <p class="flex justify-between text-base font-semibold">Subtotal <span class="tabular-nums" data-subtotal></span></p>
       <p class="text-sm text-muted-foreground">{SHOP.shipping}. Tax, if any, is added at checkout.</p>
       <button type="button" class={cn(buttonVariants({ size: 'xl' }), 'w-full')} data-checkout>Check Out</button>
       <p class="text-sm" role="status" aria-live="polite" data-status></p>

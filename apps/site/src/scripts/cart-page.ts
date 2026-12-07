@@ -2,7 +2,7 @@ import type { FrameSpec } from '@butterlu/frame';
 import { SIDES, describeDesign, designKey, shopperFit } from '@butterlu/frame/design';
 import { asShownNote } from '../catalog/example-names';
 import { frameSvg } from '../lib/frame-svg';
-import { MAX_QUANTITY, cartLines, clearCart, onCartChange, removeLine, setQuantity } from './cart';
+import { type CartLine, MAX_QUANTITY, cartLines, clearCart, onCartChange, removeLine, setQuantity } from './cart';
 import { fontsReady, placementsInBrowser } from './measure';
 import { funnelId, track } from './track';
 
@@ -10,7 +10,9 @@ type Catalog = Record<
   string,
   { name: string; priceCents: number; words?: Record<string, string[]>; asShown?: string; fit?: Pick<FrameSpec, 'backgroundId' | 'backgroundFit'> }
 >;
-const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+// As formatPrice in src/catalog/products.ts, which this bundle doesn't pull in.
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const money = (c: number) => usd.format(c / 100);
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // A line added as shown can still print our example names or year. Only words that are
@@ -32,19 +34,32 @@ function asPrinted(design: FrameSpec, fit: Catalog[string]['fit']): FrameSpec {
 
 export function mountCart(root: HTMLElement) {
   const catalog = JSON.parse(root.dataset.catalog ?? '{}') as Catalog;
+  // Stage builds carry worst-case lines; ?data=worst shows them and ?data=empty an empty
+  // cart, without touching the shopper's real one. Production pages have no data-demo-lines.
+  const demo = new URLSearchParams(location.search).get('data');
+  const demoLines: CartLine[] | null = !root.dataset.demoLines
+    ? null
+    : demo === 'worst'
+      ? (JSON.parse(root.dataset.demoLines) as CartLine[])
+      : demo === 'empty'
+        ? []
+        : null;
+  const linesNow = () => (demoLines ?? cartLines()).filter((l) => catalog[l.handle]);
   const list = root.querySelector<HTMLElement>('[data-lines]')!;
   const empty = root.querySelector<HTMLElement>('[data-empty]')!;
   const summary = root.querySelector<HTMLElement>('[data-summary]')!;
   const subtotal = root.querySelector<HTMLElement>('[data-subtotal]')!;
   const status = root.querySelector<HTMLElement>('[data-status]')!;
   const checkout = root.querySelector<HTMLButtonElement>('[data-checkout]')!;
+  // The demo is for looking only: checkout would charge the real cart, not these lines.
+  if (demoLines) checkout.disabled = true;
 
   function render() {
     // Re-rendering replaces the list, so keep keyboard focus on the quantity being changed.
     const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-key]')?.dataset.key;
     const focusedQty = (document.activeElement as HTMLElement | null)?.matches('[data-qty]');
     // Drop lines whose product is gone from the catalog.
-    const lines = cartLines().filter((l) => catalog[l.handle]);
+    const lines = linesNow();
     empty.hidden = lines.length > 0;
     summary.hidden = lines.length === 0;
     list.innerHTML = lines
@@ -66,9 +81,9 @@ export function mountCart(root: HTMLElement) {
             ${details}${stillOurs(design, p.words, l.handle)}
             <div class="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
               <label class="flex items-center gap-2 text-sm">Qty
-                <select class="select-chevron h-9 appearance-none rounded-3xl border border-transparent bg-input/50 pr-8 pl-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring md:text-sm" data-qty aria-label="Quantity of ${esc(p.name)}">${qty}</select>
+                <select class="select-chevron h-9 appearance-none rounded-3xl border border-transparent bg-input/50 pr-8 pl-3 text-base tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring md:pointer-fine:text-sm" data-qty aria-label="Quantity of ${esc(p.name)}">${qty}</select>
               </label>
-              <span class="font-medium">${money(p.priceCents * l.quantity)}</span>
+              <span class="font-medium tabular-nums" data-line-total>${money(p.priceCents * l.quantity)}</span>
             </div>
             <button type="button" class="self-start py-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground" data-remove>Remove</button>
           </div></li>`;

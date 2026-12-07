@@ -56,6 +56,10 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+  /* Motion curves (emilkowalski/skills): a strong ease-out for anything that reacts to
+     the shopper, and the iOS-like sheet curve for drawers. Never ease-in for UI. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 :root {
@@ -135,6 +139,17 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    /* Phones flash a grey box over anything tapped; our buttons show their own press. */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* No double-tap-to-zoom wait on controls, and a long press on a button doesn't
+     select its label. Text the shopper reads stays selectable. */
+  :is(a, button, label, summary, select, [role='button']) {
+    touch-action: manipulation;
+  }
+  :is(button, summary, [role='button']) {
+    -webkit-user-select: none;
+    user-select: none;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
@@ -206,7 +221,7 @@
     @apply rounded-3xl bg-muted px-4 py-3;
   }
   .button {
-    @apply inline-flex h-10 no-underline items-center justify-center gap-1.5 rounded-4xl bg-primary px-5 text-sm font-medium text-primary-foreground no-underline transition-all hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none;
+    @apply inline-flex h-10 no-underline items-center justify-center gap-1.5 rounded-4xl bg-primary px-5 text-sm font-medium text-primary-foreground no-underline transition-[background-color,border-color,color,box-shadow,scale] duration-150 ease-out select-none active:scale-[0.97] hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none;
   }
   .button.secondary {
     @apply border border-border bg-background text-foreground hover:bg-muted;
@@ -378,6 +393,13 @@ html:has(:is(.bg-picker, .filter-sheet):modal) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .toast {
-    transition: opacity 200ms, transform 200ms;
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  }
+}
+/* Reduced motion keeps the fade and drops only the slide. */
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transform: none;
+    transition: opacity 200ms var(--ease-out);
   }
 }

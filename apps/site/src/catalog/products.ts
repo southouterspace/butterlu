@@ -625,6 +625,9 @@ export function collectionProducts(handle: string): Product[] {
   return DESIGN_PAGES.filter((p) => p.collections.includes(handle));
 }
 
+// Intl groups thousands ("$1,170.00", not "$1170.00"), which a cart of ten frames on
+// several lines reaches. src/scripts/cart-page.ts formats the same way in the browser.
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 export function formatPrice(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return usd.format(cents / 100);
 }

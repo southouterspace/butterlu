@@ -71,9 +71,10 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
 
     <fieldset class="min-w-0">
       <legend class={legend}>Your Words</legend>
-      {/* Hidden until the script mounts it: the buttons only work with it. */}
+      {/* Shown from the first paint so the fields below never jump down when the script
+          loads. Without script the buttons do nothing, so Layout hides them in noscript. */}
       {ideas.length > 0 && (
-        <div class="mb-4" data-ideas hidden>
+        <div class="mb-4" data-ideas>
           <p class="mb-2 text-sm font-medium" id="ideas-label">Wording Ideas</p>
           <ul class="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-2 md:mx-0 md:scroll-px-0 md:px-0" aria-labelledby="ideas-label">
             {ideas.map((idea, i) => {
@@ -81,7 +82,7 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
               return (
                 <li class="shrink-0 snap-start">
                   {art ? (
-                    <button type="button" class="idea block w-28 rounded-2xl bg-muted p-1.5 ring-1 ring-foreground/10 transition-shadow outline-none hover:ring-foreground/30 focus-visible:ring-3 focus-visible:ring-ring sm:w-32" aria-label={ideaLabel(idea)} data-idea={JSON.stringify(idea)} set:html={art} />
+                    <button type="button" class="idea block w-28 rounded-2xl bg-muted p-1.5 ring-1 ring-foreground/10 transition-[box-shadow,scale] duration-150 ease-out outline-none select-none hover:ring-foreground/30 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring sm:w-32" aria-label={ideaLabel(idea)} data-idea={JSON.stringify(idea)} set:html={art} />
                   ) : (
                     <button type="button" class={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-auto min-h-9 max-w-56 py-1.5 text-left whitespace-normal')} data-idea={JSON.stringify(idea)}>{ideaLabel(idea)}</button>
                   )}
@@ -108,8 +109,9 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
           </div>
         ))}
       </div>
-      {/* Hidden until the script mounts it, like the ideas: the buttons only work with it. */}
-      <div class="mt-3 flex flex-wrap gap-2" data-side-adds hidden>
+      {/* Shown from the first paint when a side is folded, as the script will show it, so
+          nothing below jumps; Layout hides it in noscript. */}
+      <div class="mt-3 flex flex-wrap gap-2" data-side-adds hidden={SIDES.every((s) => !!preset.sides[s]?.text)}>
         {SIDES.map((side) => (
           <button type="button" class={buttonVariants({ variant: 'outline', size: 'sm' })} aria-controls={`text-${side}`} data-side-add={side} hidden={!!preset.sides[side]?.text}>
             <Icon name="plus" /><span class="sr-only">Add Text to the </span>{SIDE_LABEL[side]} Side
@@ -122,7 +124,7 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
       <legend class={legend}>Shape</legend>
       <div class="flex rounded-full bg-muted p-1">
         {Object.entries(SHAPES).map(([id, s]) => (
-          <label class="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-medium text-foreground/60 transition-all hover:text-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-3 has-focus-visible:ring-ring">
+          <label class="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-medium text-foreground/60 transition-[color,background-color,box-shadow] duration-150 ease-out select-none hover:text-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-3 has-focus-visible:ring-ring">
             <input type="radio" name="shape" value={id} checked={id === preset.shape} class="sr-only" />
             <svg viewBox={`-0.1 -0.1 ${s.widthIn + 0.2} ${s.heightIn + 0.2}`} class="h-5 w-auto" aria-hidden="true"><path d={s.outline} fill="none" stroke="currentColor" stroke-width="0.35" /></svg>
             {shapeName[id as keyof typeof shapeName]}

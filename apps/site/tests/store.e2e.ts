@@ -544,3 +544,37 @@ test('two of one design, long lines and apostrophes print as previewed', async (
     await browser.setViewport({ width: 1280, height: 800 });
   }
 });
+
+// Polish (emilkowalski/skills): what the server sends is what the shopper first sees, so
+// nothing jumps when the script runs: the editor's wording ideas and Add Text buttons are
+// in the page, and the cart doesn't say "empty" before it has read the cart. Prices
+// group thousands, which a cart of ten each on a few lines reaches.
+test('nothing jumps on load, and a big cart reads $1,170.00', async ({ app, browser, screen }) => {
+  // DOMParser runs no scripts, so this is the page as the server sent it.
+  await app.open('/');
+  const served = await browser.evaluate(async () => {
+    const parse = async (p: string) => new DOMParser().parseFromString(await (await fetch(p)).text(), 'text/html');
+    const editor = await parse('/products/grandparent-pregnancy-announcement-frame/personalize');
+    const cart = await parse('/cart');
+    return {
+      ideas: editor.querySelector<HTMLElement>('[data-ideas]')?.hidden ?? null,
+      sideAdds: editor.querySelector<HTMLElement>('[data-side-adds]')?.hidden ?? null,
+      empty: cart.querySelector<HTMLElement>('[data-empty]')?.hidden ?? null,
+    };
+  });
+  expect(served).toEqual({ ideas: false, sideAdds: false, empty: true });
+
+  await app.open('/collections/grandparent-frames');
+  await screen.getByRole('button', 'Add to Cart: Nana Picture Frame, as shown').click();
+  await expect(screen.getByText('Added to your cart', { exact: true })).toBeVisible();
+  await browser.evaluate(() => {
+    const [line] = JSON.parse(localStorage.getItem('butterlu.cart.v1')!);
+    const lines = ['nana-picture-frame', 'mimi-picture-frame', 'papa-picture-frame'].map((handle) => ({ ...line, handle, quantity: 10, key: `${handle}|${line.key.split('|')[1]}` }));
+    localStorage.setItem('butterlu.cart.v1', JSON.stringify(lines));
+    return lines.length;
+  });
+  await app.open('/cart');
+  await expect(screen.getByText('$1,170.00', { exact: true })).toBeVisible();
+  await expect(screen.getByText('Your cart is empty.', { exact: false })).toBeHidden();
+  expect(await browser.evaluate(() => document.querySelector('[data-cart-count]')!.textContent)).toBe('30');
+});

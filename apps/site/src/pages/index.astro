@@ -17,26 +17,26 @@ const homePage = livePage('home');
 const featured = FEATURED.map((h) => productByHandle(h)!);
 // The link preview shows the top of the hand-kept best selling list (src/catalog/best-selling.ts).
 const hero = productByHandle(BEST_SELLING[0]!)!;
-// The finished gift in a home: Asli's photos once they're in (HOME_MEDIA in
-// src/catalog/media.ts). Stage holds the empty slots with placeholders; production
-// shows only real photos, and no section at all until there is one.
+// The finished gift in a home: photos from Asli's gallery (HOME_MEDIA in
+// src/catalog/media.ts), landscape like her shots so no frame's words get cropped.
+// Stage holds any empty slot with a placeholder; production shows only real photos.
 const homePhotos = homeMedia();
 const homeSlots = SHOW_PLACEHOLDERS ? HOME_PHOTO_SLOTS : homePhotos.length;
 const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'Butterlu',
-    alternateName: ['Butterlu Gifts', 'Boutique Butterlu'],
+    name: 'ButterLu',
+    alternateName: ['ButterLu Gifts', 'Boutique ButterLu'],
     url: Astro.site?.href,
-    // Profiles that are Butterlu's, so Google ties the brand together (docs/12 §3.6).
+    // Profiles that are ButterLu's, so Google ties the brand together (docs/12 §3.6).
     // Add Instagram and Facebook once the owner confirms them.
     sameAs: ['https://www.etsy.com/shop/ButterLu'],
   },
-  { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Butterlu', url: Astro.site?.href },
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: 'ButterLu', url: Astro.site?.href },
 ];
 ---
-<Layout title="Personalized Picture Frames and Keepsake Gifts | Butterlu" description="Personalized picture frames for grandparents, godparents, weddings, new babies and pet memorials. Add their names and your words, and see it first." jsonLd={jsonLd} image={{ src: `/products/${hero.handle}.jpg`, width: 1200, height: 1200, alt: hero.name }}>
+<Layout title="Personalized Picture Frames and Keepsake Gifts | ButterLu" description="Personalized picture frames handcrafted in our Texas studio for grandparents, godparents, weddings, new babies and pet memorials. See it before you buy." jsonLd={jsonLd} image={{ src: `/products/${hero.handle}.jpg`, width: 1200, height: 1200, alt: hero.name }}>
   {/* The top of the homepage is Asli's page components (src/catalog/pages.json),
       edited in the store admin: a Hero Image, then Value Props by default. */}
   <PageSections page={homePage} />
@@ -44,13 +44,13 @@ const jsonLd = [
   {homeSlots > 0 && (
     <section aria-labelledby="in-home" class="mt-14" data-home-photos>
       <h2 id="in-home" class="mb-4 text-xl md:text-2xl">In their home</h2>
-      <ul class="grid grid-cols-3 gap-2 sm:gap-4">
+      <ul class="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: homeSlots }, (_, i) => homePhotos[i]).map((photo) => (
           <li>
             {photo ? (
-              <Picture src={photo.image} alt={photo.alt} formats={['avif', 'webp']} widths={[240, 480, 720, 960].filter((w) => w <= photo.image.width)} sizes="(min-width: 80rem) 24rem, 33vw" loading="lazy" decoding="async" class="aspect-[4/5] w-full rounded-2xl object-cover" />
+              <Picture src={photo.image} alt={photo.alt} formats={['avif', 'webp']} widths={[240, 480, 720, 960].filter((w) => w <= photo.image.width)} sizes="(min-width: 64rem) 18rem, 50vw" loading="lazy" decoding="async" class="aspect-[4/3] w-full rounded-2xl object-cover" />
             ) : (
-              <ImagePlaceholder ratio="4 / 5" />
+              <ImagePlaceholder ratio="4 / 3" />
             )}
           </li>
         ))}
@@ -61,11 +61,11 @@ const jsonLd = [
   <section aria-labelledby="for-who" class="mt-14">
     <h2 id="for-who" class="mb-4 text-xl md:text-2xl">Who is it for?</h2>
     <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-      {MENU_GROUPS.map((g) => <ShopByCard href={groupHref(g)} label={g.label} illustration={g.illustration} />)}
+      {MENU_GROUPS.map((g) => <ShopByCard href={groupHref(g)} label={g.label} />)}
     </ul>
     <h3 class="mt-8 mb-3 text-base font-medium">Or by occasion</h3>
     <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
-      {OCCASIONS.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} illustration={o.illustration} />)}
+      {OCCASIONS.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} />)}
     </ul>
   </section>
 

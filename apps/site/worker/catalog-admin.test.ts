@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { checkCatalog, toLabel } from '../src/catalog/check';
 import { liveCatalog, type TemplateDoc } from '../src/catalog/doc';
+import { SHOP } from '../src/catalog/products';
 import { handleAdmin, signedInName } from './admin';
 import { SCHEMA, mergeDrafts } from './catalog-admin';
 import type { Env } from './env';
@@ -238,7 +239,7 @@ test('the prompt carries the facts, the limit and the titles already in use', ()
   const p = draftPrompt({ kind: 'template', field: 'seoTitle', item: t as unknown as Record<string, unknown>, doc });
   expect(p).toContain(t.name);
   expect(p).toContain('49 characters');
-  expect(p).toContain('Free shipping in the US');
+  expect(p).toContain(SHOP.shipping);
   expect(p).toContain(doc.categories[0]!.seo.seoTitle.value);
   expect(p).not.toContain(`- ${t.seo.seoTitle.value}\n`);
 });

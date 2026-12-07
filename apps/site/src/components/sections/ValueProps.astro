@@ -11,7 +11,7 @@ interface Props {
 const { section: s } = Astro.props;
 const headingId = `${s.id}-heading`;
 ---
-<section data-section="value-props" aria-labelledby={s.heading ? headingId : undefined} aria-label={s.heading ? undefined : 'Why Butterlu'}>
+<section data-section="value-props" aria-labelledby={s.heading ? headingId : undefined} aria-label={s.heading ? undefined : 'Why ButterLu'}>
   {s.heading && <h2 id={headingId} class="mb-4 text-xl md:text-2xl">{s.heading}</h2>}
   <ul class={cn('grid gap-3 md:gap-4', s.items.length >= 3 ? 'md:grid-cols-3' : s.items.length === 2 ? 'md:grid-cols-2' : '')}>
     {s.items.map((p) => (

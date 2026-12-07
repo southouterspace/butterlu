@@ -44,7 +44,6 @@ import {
   type ValuePropIcon,
   type ValuePropsSection,
 } from '../catalog/pages';
-import { ILLUSTRATIONS } from '../catalog/illustrations';
 import { backgroundAttrs, backgroundUrl, fontCss, frameSvg } from '../lib/frame-svg';
 import { fontsReady, placementsInBrowser } from '../scripts/measure';
 
@@ -1594,27 +1593,6 @@ function categoryEditor(handle: string): HTMLElement {
 
 // ---------- shop-by lists ----------
 
-let drawingUrls: Record<string, string> | undefined;
-/** The card drawing for a group or occasion: a picker from src/catalog/illustrations.ts and a preview. */
-function drawingPicker(item: { illustration?: string }): HTMLElement {
-  drawingUrls ??= JSON.parse(document.getElementById('illustration-urls')?.textContent ?? '{}') as Record<string, string>;
-  const img = h('img', { class: 'drawing', alt: '', width: 48, height: 48 });
-  const show = () => {
-    const url = item.illustration ? drawingUrls![item.illustration] : undefined;
-    img.hidden = !url;
-    if (url) img.src = url;
-  };
-  const pick = select([{ value: '', label: 'No drawing' }, ...ILLUSTRATIONS.map((i) => ({ value: i.key, label: i.name }))], item.illustration ?? '', {
-    onchange: () => {
-      // "" keeps "no drawing" as her choice, so the site's default doesn't come back.
-      item.illustration = pick.value;
-      show();
-    },
-  });
-  show();
-  return h('span', { class: 'row center' }, field('Drawing on its card', pick), img);
-}
-
 /**
  * An inline "add" field: a name and a button, in place of a pop-up prompt. `add` returns
  * an error to show under the field, or null once the item is in. Enter adds too.
@@ -1675,7 +1653,7 @@ function shopBy(): HTMLElement {
           g.label,
           { group: g.key },
           [movers(gi, tax.groups.length, g.label, (d) => moveGroup(gi, d))],
-          h('div', { class: 'row' }, field('Group name', label), field('Opens the page', page), drawingPicker(g)),
+          h('div', { class: 'row' }, field('Group name', label), field('Opens the page', page)),
           menus,
           h('p', { class: 'label' }, 'People in this group'),
           people,
@@ -1700,7 +1678,7 @@ function shopBy(): HTMLElement {
                 else delete o.collection;
               },
             });
-            return h('li', {}, field('Name', ol), field('Opens', page), drawingPicker(o), movers(oi, tax.occasions.length, o.label, (d) => moveOcc(oi, d)));
+            return h('li', {}, field('Name', ol), field('Opens', page), movers(oi, tax.occasions.length, o.label, (d) => moveOcc(oi, d)));
           }),
         );
         const fc = fieldCard(
@@ -2258,7 +2236,7 @@ function topbar(): HTMLElement {
     'header',
     { class: 'topbar' },
     menu,
-    h('a', { class: 'brand', href: '#/designs' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'B'), h('span', {}, 'Butterlu'), h('span', { class: 'brand-sub' }, 'Store admin')),
+    h('a', { class: 'brand', href: '#/designs' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'B'), h('span', {}, 'ButterLu'), h('span', { class: 'brand-sub' }, 'Store admin')),
     h('span', { class: 'spacer' }),
     data.setup.signIn === 'workos'
       ? h(
@@ -2345,7 +2323,7 @@ function render() {
   root.replaceChildren(skip, topbar(), sidenav(route), main);
   paintSaveBar();
   const title = view.querySelector('h1')?.textContent;
-  document.title = `${title ? `${title} · ` : ''}Butterlu admin`;
+  document.title = `${title ? `${title} · ` : ''}ButterLu admin`;
   // After a page change, focus goes to the new page so a screen reader starts there.
   if (rendered) main.focus({ preventScroll: true });
   rendered = true;

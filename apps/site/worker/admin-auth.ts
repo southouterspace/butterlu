@@ -107,7 +107,7 @@ const HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': '
 function signInPage(status: number, message: string, next: string, extraHeaders: Record<string, string> = {}): Response {
   const href = `/admin/auth/google?next=${encodeURIComponent(next)}`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Sign in · Butterlu admin</title>
+<meta name="robots" content="noindex,nofollow"><title>Sign in · ButterLu admin</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;color:#303030;background:#f1f1f1}
@@ -121,7 +121,7 @@ a.btn:hover{background:#1a1a1a}
 a.btn:focus-visible{outline:2px solid #005bd3;outline-offset:2px}
 .foot{margin:16px 0 0;font-size:12px;color:#616161}
 </style></head>
-<body><main><p class="brand"><span class="mark" aria-hidden="true">B</span>Butterlu</p><h1>Sign in to the store admin</h1><p>${esc(message)}</p><a class="btn" href="${esc(href)}">Sign in with Google</a><p class="foot">Only the store’s own Google accounts can get in.</p></main></body></html>`;
+<body><main><p class="brand"><span class="mark" aria-hidden="true">B</span>ButterLu</p><h1>Sign in to the store admin</h1><p>${esc(message)}</p><a class="btn" href="${esc(href)}">Sign in with Google</a><p class="foot">Only the store’s own Google accounts can get in.</p></main></body></html>`;
   return new Response(html, { status, headers: { ...HEADERS, ...extraHeaders } });
 }
 

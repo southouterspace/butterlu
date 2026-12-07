@@ -36,7 +36,7 @@ const GUIDE: Record<SeoKey, string> = {
     'The product description in Google Shopping. Two or three short sentences: what it is, who it is for, the occasions. Add that the wording is personalized and it holds a 4x6 photo only once. No promotional claims you can\'t back, no all caps.',
 };
 
-const SYSTEM = `You write search copy for Butterlu, a small shop that makes one personalized picture frame (scalloped or rounded) with the customer's own words printed on each side. Every ready-made design can be bought as shown or changed in a live preview.
+const SYSTEM = `You write search copy for ButterLu, a small shop that makes one personalized picture frame (scalloped or rounded) with the customer's own words printed on each side. Every ready-made design can be bought as shown or changed in a live preview.
 
 Voice: short, warm, plain and specific, like a person who makes gifts, not an ad. Say less: no long paragraphs, and don't restate the obvious (that a frame is personalized, that you can see it before you buy, the price) unless the field needs it. Use the words shoppers type. No exclamation marks, no emoji, no "perfect gift", "unique", "cherish" or "keepsake" more than once, no superlatives you can't prove, no em dashes.
 

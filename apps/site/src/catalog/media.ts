@@ -43,8 +43,15 @@ export const MEDIA: Record<string, MediaEntry[]> = {};
  * { kind: 'photo', file: 'home/01-mantel.jpg', alt: 'Grandma frame on a mantel' }.
  * Until then stage shows placeholders and production hides the section.
  */
-export const HOME_MEDIA: PhotoEntry[] = [];
-export const HOME_PHOTO_SLOTS = 3;
+// From the gallery on Asli's butterlu.com (Justin, 2026-12-07). These are ~1200px
+// captures of her gallery, not her originals; swap in the originals when she sends them.
+export const HOME_MEDIA: PhotoEntry[] = [
+  { kind: 'photo', file: 'home/01-mother-of-the-bride.jpg', alt: 'Gray wood frame reading “Today a bride, tomorrow a wife, forever your little girl” around a mother and bride' },
+  { kind: 'photo', file: 'home/02-thank-you-for-raising.jpg', alt: 'Scalloped brown frame reading “Thank you for raising the woman of my dreams” around a wedding photo on a footbridge' },
+  { kind: 'photo', file: 'home/03-bridesmaid-sister.jpg', alt: 'Scalloped blue frame reading “Today my Bridesmaid, Forever my Sister” around a photo of a bride and her sister' },
+  { kind: 'photo', file: 'home/04-love-you-forever.jpg', alt: 'Gray frame reading “I’ll love you forever, I’ll like you for always” around a father walking his bride' },
+];
+export const HOME_PHOTO_SLOTS = 4;
 
 const files = import.meta.glob<{ default: ImageMetadata }>('../assets/media/**/*.{jpg,jpeg,png,webp,avif}', { eager: true });
 

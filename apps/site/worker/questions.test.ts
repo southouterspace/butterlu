@@ -45,6 +45,15 @@ test('the store has one shared questions list, and it passes its checks', () => 
   expect(liveCatalog().categories.every((c) => !('faq' in c))).toBe(true);
 });
 
+test('the questions answer making time and shipping time apart, and how to ask before ordering', () => {
+  // Asli, 2026-11-10: "When will it arrive?" should separate production from shipping.
+  const asked = liveQuestions().map(([q]) => q);
+  expect(asked).toContain('How long does it take to make?');
+  expect(asked).toContain('How long does shipping take?');
+  expect(asked).toContain('Can I ask a question before I order?');
+  expect(asked).not.toContain('When will it arrive?');
+});
+
 test('a questions body is cleaned and checked', () => {
   expect(questionsFrom([['  Q?  ', ' A. '], 'junk', [1]])).toEqual([['Q?', 'A.'], ['', '']]);
   expect(checkQuestions([])).toContain('Questions: keep at least one question');

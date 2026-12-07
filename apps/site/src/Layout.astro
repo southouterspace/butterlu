@@ -56,7 +56,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta property="og:site_name" content="Butterlu" />
+    <meta property="og:site_name" content="ButterLu" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -85,7 +85,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
         <button type="button" class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-ml-2 lg:hidden')} popovertarget="site-menu" aria-label="Menu">
           <Icon name="menu" class="size-5" />
         </button>
-        <a class="font-brand text-2xl font-bold tracking-tight text-foreground no-underline" href="/" aria-label="Butterlu home">Butterlu</a>
+        <a class="font-brand text-2xl font-bold tracking-tight text-foreground no-underline" href="/" aria-label="ButterLu home">ButterLu</a>
         <nav class="ml-6 hidden lg:block" aria-label="Shop">
           <ul class="flex items-center gap-1">
             <li><button type="button" class={triggerClass} popovertarget="menu-for">Who It’s For <Icon name="chevron-down" class="size-4" /></button></li>
@@ -137,7 +137,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
     </nav>
     <div id="site-menu" popover class="site-menu">
       <div class="flex items-center justify-between p-4">
-        <span class="font-brand text-xl font-bold">Butterlu</span>
+        <span class="font-brand text-xl font-bold">ButterLu</span>
         <button type="button" class={buttonVariants({ variant: 'ghost', size: 'icon' })} popovertarget="site-menu" popovertargetaction="hide" aria-label="Close menu">
           <Icon name="x" class="size-5" />
         </button>
@@ -168,7 +168,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
         <ul class="mt-4 grid gap-0.5 border-t pt-4">
           <li><a class="flex h-10 items-center rounded-2xl px-3 text-sm text-muted-foreground no-underline hover:bg-muted" href="/pages/shipping-returns">Shipping & Returns</a></li>
           <li><a class="flex h-10 items-center rounded-2xl px-3 text-sm text-muted-foreground no-underline hover:bg-muted" href="/pages/faq">Questions</a></li>
-          <li><a class="flex h-10 items-center rounded-2xl px-3 text-sm text-muted-foreground no-underline hover:bg-muted" href="/pages/about">About Butterlu</a></li>
+          <li><a class="flex h-10 items-center rounded-2xl px-3 text-sm text-muted-foreground no-underline hover:bg-muted" href="/pages/about">About ButterLu</a></li>
         </ul>
       </nav>
     </div>
@@ -178,8 +178,9 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
     <footer class="border-t bg-muted/40 py-10 text-sm text-muted-foreground">
       <div class="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 md:grid-cols-[2fr_1fr_1fr]">
         <div class="col-span-2 md:col-span-1">
-          <p class="font-brand text-xl font-bold text-foreground">Butterlu</p>
+          <p class="font-brand text-xl font-bold text-foreground">ButterLu</p>
           <p class="mt-2 max-w-sm">Personalized frames for the people you want to celebrate and remember, made to order.</p>
+          <p class="mt-2 max-w-sm">Handcrafted by our family in our Texas studio, on Etsy since 2010.</p>
         </div>
         <nav aria-label="Collections">
           <h2 class="mb-3 text-xs font-medium tracking-wide text-foreground uppercase">Shop</h2>
@@ -190,7 +191,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
           <ul class="grid gap-2">
             <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/shipping-returns">Shipping & Returns</a></li>
             <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/faq">Questions</a></li>
-            <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/about">About Butterlu</a></li>
+            <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/about">About ButterLu</a></li>
           </ul>
         </nav>
       </div>

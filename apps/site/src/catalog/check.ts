@@ -5,8 +5,8 @@ import { parseDesign } from '@butterlu/frame/design';
 import type { CatalogDoc, CategoryDoc, SeoField, TemplateDoc } from './doc';
 import { checkPage, checkQuestions } from './pages';
 
-/** " | Butterlu" is added to every page title; lint-dist allows 60 characters in all. */
-export const TITLE_SUFFIX = ' | Butterlu';
+/** " | ButterLu" is added to every page title; lint-dist allows 60 characters in all. */
+export const TITLE_SUFFIX = ' | ButterLu';
 export const SEO_LIMITS = {
   seoTitle: 60 - TITLE_SUFFIX.length,
   seoDescription: 160,

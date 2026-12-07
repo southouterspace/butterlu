@@ -112,7 +112,7 @@ export function sessionParams(lines: CheckedLine[], origin: string, opts: Sessio
   p.set(`${rate}[delivery_estimate][minimum][unit]`, 'business_day');
   p.set(`${rate}[delivery_estimate][minimum][value]`, '5');
   p.set(`${rate}[delivery_estimate][maximum][unit]`, 'business_day');
-  p.set(`${rate}[delivery_estimate][maximum][value]`, '10');
+  p.set(`${rate}[delivery_estimate][maximum][value]`, '12');
   p.set('metadata[source]', 'butterlu-site');
   lines.forEach((l, i) => {
     const li = `line_items[${i}]`;

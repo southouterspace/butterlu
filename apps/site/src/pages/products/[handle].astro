@@ -84,7 +84,7 @@ const offer = {
     returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
   },
 };
-// Butterlu sells one product. Every product page carries the frame's full ProductGroup
+// ButterLu sells one product. Every product page carries the frame's full ProductGroup
 // (Google's multi-page variant markup repeats the group on each variant page): it varies
 // by pattern (the design), and hasVariant holds this page's Product in full plus links to
 // the frame's other pages. Google then sees one product, not 26 (docs/12 §4b).
@@ -131,7 +131,7 @@ const jsonLd = [
   },
 ];
 ---
-<Layout title={`${product.seoTitle} | Butterlu`} description={product.seoDescription} jsonLd={jsonLd} ogType="product" image={{ ...images[0]!, alt: product.name }}>
+<Layout title={`${product.seoTitle} | ButterLu`} description={product.seoDescription} jsonLd={jsonLd} ogType="product" image={{ ...images[0]!, alt: product.name }}>
   <nav class="mb-2 text-sm text-muted-foreground md:mb-6" aria-label="Breadcrumb">
     <a class="no-underline hover:text-foreground hover:underline" href="/collections/all">Shop</a>
     {primary && (<><span aria-hidden="true">/</span> <a class="no-underline hover:text-foreground hover:underline" href={`/collections/${primary.handle}`}>{primary.name}</a></>)}

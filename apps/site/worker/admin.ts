@@ -151,9 +151,9 @@ export async function handleAdmin(request: Request, env: Env): Promise<Response 
     who = gate.email;
   } else {
     if (!(await authorized(request, env.ADMIN_PASSWORD!.trim()))) {
-      return new Response('Sign in to the Butterlu admin.', {
+      return new Response('Sign in to the ButterLu admin.', {
         status: 401,
-        headers: { 'www-authenticate': 'Basic realm="Butterlu admin", charset="UTF-8"', 'cache-control': 'no-store' },
+        headers: { 'www-authenticate': 'Basic realm="ButterLu admin", charset="UTF-8"', 'cache-control': 'no-store' },
       });
     }
     who = signedInName(request);

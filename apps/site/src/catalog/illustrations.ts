@@ -1,9 +1,11 @@
-// The small line drawings on the Who it's for and occasion cards.
+// The small line drawings that were on the Who it's for and occasion cards. Not shown
+// since 2026-12-07 (Justin: placeholder blocks until Asli's photos are in); the keys,
+// files and saved choices stay so they can come back. Nothing renders them now.
 //
 // Each key names a file in src/assets/illustrations/<key>.png: black lines on a
 // transparent background, square, 320px. They were cut from the "Celebrations and
 // Milestones" doodle sheet (2026-11-11). Add a drawing by dropping in the file and
-// adding its key here; the admin's picker and the build checks read this list.
+// adding its key here; the build checks read this list.
 //
 // Plain TypeScript with no Astro imports, so the Worker can check a saved key.
 export const ILLUSTRATIONS = [

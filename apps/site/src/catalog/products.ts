@@ -24,7 +24,7 @@ export interface Product {
   /** Etsy listing whose wording and look seeded the preset. None on the frame. */
   etsyListingId?: number;
   name: string;
-  /** Without the " | Butterlu" suffix; lint-dist checks the rendered title fits 60 chars. */
+  /** Without the " | ButterLu" suffix; lint-dist checks the rendered title fits 60 chars. */
   seoTitle: string;
   seoDescription: string;
   /** One or two sentences under the heading. */
@@ -53,10 +53,11 @@ export const CURRENCY = 'usd';
  */
 export const FRAME_PRICE_CENTS = 3900;
 export const SHOP = {
-  name: 'Butterlu',
-  /** Shown on product pages and the shipping page. Free US shipping is the owner's call (2026-11-08); the dispatch time is PROPOSED. */
-  dispatch: 'Made to order and shipped within 3 to 5 business days',
-  shipping: 'Free shipping in the US',
+  name: 'ButterLu',
+  /** Shown on product pages and the shipping page. Free US shipping is the owner's call (2026-11-08). Making
+   * time and the 2 to 7 day transit are from Asli's butterlu.com (her FAQ and "Why customers love us"). */
+  dispatch: 'Handcrafted to order in our Texas studio and shipped within 3 to 5 business days',
+  shipping: 'Free standard shipping in the US, 2 to 7 business days in the mail',
   photoNote: 'Holds a 4x6 photo. The frame ships without a photo, ready for yours.',
 };
 
@@ -116,7 +117,7 @@ export const COLLECTIONS: Collection[] = [
   },
 ];
 
-/** The one product Butterlu sells. Every design page is this frame with a preset; shape is a choice on it. */
+/** The one product ButterLu sells. Every design page is this frame with a preset; shape is a choice on it. */
 const FRAME_PAGES: Product[] = [
   {
     handle: 'personalized-picture-frame',

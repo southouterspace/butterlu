@@ -425,7 +425,6 @@ ui-checkbox-indicator .icon { width: 12px; height: 12px; }
 .fit-map .sheet { fill: none; stroke: var(--a-text-2); }
 .fit-pos { display: grid; gap: 8px; }
 .fit-pos .field[hidden] { display: none; }
-.drawing { width: 48px; height: 48px; object-fit: contain; border-radius: var(--a-radius-sm); background: var(--a-surface-2); }
 
 /* SEO and the search preview */
 .seo-field { border-top: 1px solid var(--a-border); padding-top: 12px; margin-top: 12px; }

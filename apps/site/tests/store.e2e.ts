@@ -21,7 +21,7 @@ test('the home page lists frames that link to their pages', async ({ app, screen
 test('the home page opens with a hero image, its buttons, and three value props', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/');
-  await expect(screen.getByRole('heading', 'Butterlu Gifts')).toBeVisible();
+  await expect(screen.getByRole('heading', 'Personalized frames for the people you want to celebrate and remember')).toBeVisible();
   await expect(screen.getByRole('link', 'Shop All Frames').first()).toHaveAttribute('href', '/collections/all');
   await expect(screen.getByRole('link', 'Personalize Our Best Seller')).toHaveAttribute('href', EDITOR);
   // Value props stack on a phone and sit side by side from md up.
@@ -36,12 +36,16 @@ test('the home page opens with a hero image, its buttons, and three value props'
   // Every card still adds as shown.
   await screen.getByRole('button', `Add to Cart: ${NAME}, as shown`).first().click();
   await expect(screen.getByText('Added to your cart', { exact: true })).toBeVisible();
+  // Asli's gallery photos fill the In their home row everywhere, production included,
+  // and the Who it's for and occasion cards carry no line drawings (Justin, 2026-12-07).
+  await expect(screen.getByRole('heading', 'In their home')).toBeVisible();
+  expect(await browser.evaluate(() => document.querySelectorAll('[data-home-photos] img').length)).toBe(4);
+  expect(await browser.evaluate(() => document.querySelectorAll('[data-shop-by-card] img').length)).toBe(0);
   // Empty photo slots, the hero's included: placeholders on stage and previews only,
   // never in production, where an empty slot (and a photo row with no photos) isn't shown at all.
   const placeholders = () => browser.evaluate(() => [...document.querySelectorAll('[data-placeholder]')].map((el) => el.getAttribute('aria-hidden')));
   const heroPlaceholder = () => browser.evaluate(() => !!document.querySelector('[data-section="hero-image"] [data-placeholder]'));
   if (process.env.BUTTERLU_PLACEHOLDERS === '1') {
-    await expect(screen.getByRole('heading', 'In their home')).toBeVisible();
     expect(await heroPlaceholder()).toBe(true);
     expect((await placeholders()).every((a) => a === 'true')).toBe(true);
   } else {

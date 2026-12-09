@@ -1078,7 +1078,10 @@ function templateEditor(handle: string | null): HTMLElement {
     // An axis without room is centred, slider too, so zooming back in starts from the middle.
     if (!room.x) xIn.value = 0;
     if (!room.y) yIn.value = 0;
-    const f: BackgroundFit = { scale, x: Number(xIn.value), y: Number(yIn.value) };
+    // A ui-slider has no value until it's in the page, and the first paint runs before that,
+    // so fall back to the saved fit. Without this the map's viewBox was NaN on load.
+    const at = (el: UiSliderElement, saved: number) => (Number.isFinite(Number(el.value ?? NaN)) ? Number(el.value) : saved);
+    const f: BackgroundFit = { scale, x: room.x ? at(xIn, fit().x) : 0, y: room.y ? at(yIn, fit().y) : 0 };
     if (sideways) f.sideways = true;
     scaleOut.textContent = pct(scale);
     turnHint.textContent = sideways ? 'Fits the width and the height, so the whole sheet shows. Toile and bows end up on their side.' : 'Fits the width. The top and bottom are cropped; move up and down to choose the band.';

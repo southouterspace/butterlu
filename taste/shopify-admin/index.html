@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Shopify admin, product editor and product list</title>
+<style>
+  @font-face { font-family: 'Inter Variable'; src: url('fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  :root { --canvas: #e9e9ec; --canvas-ink: #6e6e73; }
+  /* The taste's values, named by role. */
+  :root {
+    --taste-shell: #0a0a0a;
+    --taste-shell-ink: #dcdcdc;
+    --taste-shell-ink-mute: #a6a6a6;
+    --taste-shell-active: #2b2b2b;
+    --taste-ground: #ffffff;
+    --taste-well: #f7f7f7;
+    --taste-fill: #ebebeb;
+    --taste-ink: #101010;
+    --taste-ink-soft: #4a4a4a;
+    --taste-ink-mute: #a6a6a6;
+    --taste-line: #f2f2f2;
+    --taste-edge: rgba(0, 0, 0, 0.13);
+    --taste-success: oklch(0.7477 0.2647 137.07);
+    --taste-critical: #d40000;
+    --taste-focus: #005bd3;
+    --taste-sans: 'Inter Variable', system-ui, sans-serif;
+    --taste-card: 0 2px 3px -1px rgba(0,0,0,.04), 0 3px 4px -1.5px rgba(0,0,0,.04), 0 0 0 1px rgba(0,0,0,.13);
+    --taste-ease: cubic-bezier(0.2, 0.8, 0, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · Shopify admin (product editor and product list)
+Source:   admin.shopify.com, Add product and Products, desktop 1456 wide · captured 2026-12-10 in Chrome (computed styles + screenshots)
+          source.jpg is the reference: not committed, remove it before sharing
+Feels:    a quiet tool on a black shell: one white sheet, almost no colour, 13px type everywhere, controls that are soft pills
+Rules:    - Everything is 13/20 Inter at -0.13px: 400 body, 450 nav, 500 labels and buttons; only the page title is 24/32 500
+          - Black shell #0a0a0a around one white sheet with radius 16; nav ink #dcdcdc, active item fill #2b2b2b radius 12
+          - Cards have no border: a 1px ring at 13% black plus a 2–4px soft drop, radius 20; rows inside split by 1px #f2f2f2
+          - Controls are pills: buttons radius 9999 at 6/12 padding, chips #ebebeb; inputs radius 12, 1px ring, white
+          - Colour only for status: Active is a green pill oklch(.75 .26 137) with black ink; stock-out text #d40000
+          - Motion 250–400ms cubic-bezier(.2,.8,0,1) on size and opacity; the save bar drops in from the top, nothing bounces
+Swaps:    ShopifyInter → Inter Variable (ShopifyInter is Shopify's own build of Inter)
+Avoid:    borders on cards, bold (600+) weights, type above 13px outside the title, coloured buttons, square corners
+-->
+
+<template id="source" data-name="Source · Add product, 1456×830 (source.jpg)" data-w="720">
+  <style>:host { display: block; background: #fff; } img { display: block; width: 100%; } p { font: 12px/16px var(--taste-sans); color: #6e6e73; margin: 8px 12px 12px; }</style>
+  <img src="source.jpg" alt="Shopify admin, Add product page">
+  <p>admin.shopify.com · Products › Add product · desktop 1456 wide · 2026-12-10</p>
+</template>
+
+<template id="palette" data-name="Palette · black shell, white sheet, grey wells, one green" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/20px var(--taste-sans); letter-spacing: -0.13px; }
+    .wrap { padding: 24px; }
+    .strip { display: flex; height: 110px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--taste-edge); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 16px; margin-top: 18px; }
+    .keys i { display: block; width: 14px; height: 14px; border-radius: 4px; margin-bottom: 6px; box-shadow: 0 0 0 1px var(--taste-edge); }
+    .role { color: var(--taste-ink-soft); font-size: 12px; line-height: 16px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:18;background:#0a0a0a"></div><div style="flex:56;background:#fff"></div><div style="flex:10;background:#f7f7f7"></div><div style="flex:7;background:#ebebeb"></div><div style="flex:5;background:#101010"></div><div style="flex:2;background:#4a4a4a"></div><div style="flex:1.2;background:oklch(0.7477 0.2647 137.07)"></div><div style="flex:.8;background:#d40000"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#0a0a0a"></i>#0a0a0a<div class="role">shell · nav, save bar</div></div>
+      <div><i style="background:#fff"></i>#ffffff<div class="role">sheet, cards, inputs</div></div>
+      <div><i style="background:#f7f7f7"></i>#f7f7f7<div class="role">wells · media, table head</div></div>
+      <div><i style="background:#ebebeb"></i>#ebebeb<div class="role">chips, option bar</div></div>
+      <div><i style="background:#101010"></i>#101010<div class="role">ink · everything</div></div>
+      <div><i style="background:#4a4a4a"></i>#4a4a4a<div class="role">ink soft · meta</div></div>
+      <div><i style="background:oklch(0.7477 0.2647 137.07)"></i>green<div class="role">Active pill only</div></div>
+      <div><i style="background:#d40000"></i>#d40000<div class="role">critical text</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Inter at 400, 450 and 500" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 24px; display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: end; }
+    .aa { font-size: 112px; line-height: .8; letter-spacing: -0.04em; font-weight: 500; }
+    .set { font-size: 13px; line-height: 20px; letter-spacing: -0.13px; color: var(--taste-ink-soft); word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 18px; }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--taste-line); font-size: 20px; letter-spacing: -0.2px; }
+    .weights span { font-size: 12px; font-weight: 400; color: var(--taste-ink-soft); letter-spacing: 0; }
+    .name { grid-column: 1 / -1; margin-top: 10px; font-size: 12px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="weights">
+      <div style="font-weight:500">Linen tote, natural <span>500 · title, labels, buttons</span></div>
+      <div style="font-weight:450">Linen tote, natural <span>450 · nav, sidebar labels</span></div>
+      <div style="font-weight:400">Linen tote, natural <span>400 · body, values, table cells</span></div>
+    </div>
+    <div class="name">ShopifyInter → Inter Variable (open licence)</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · one title, the rest 13px" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 220px; align-items: baseline; gap: 20px; padding: 12px 24px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 24px; } .row:last-child { padding-bottom: 24px; }
+    .label { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="row"><span style="font:500 24px/32px var(--taste-sans);letter-spacing:-0.12px">Waxed canvas apron</span><span class="label">page title · 500 · 24/32 · −0.12px</span></div>
+  <div class="row"><span style="font:500 13px/20px var(--taste-sans);letter-spacing:-0.13px">Inventory in Workshop location</span><span class="label">card label · 500 · 13/20 · −0.13px</span></div>
+  <div class="row"><span style="font:400 13px/20px var(--taste-sans);letter-spacing:-0.13px">Ships in a recycled mailer, folded once.</span><span class="label">body · 400 · 13/20 · −0.13px</span></div>
+  <div class="row"><span style="font:450 13px/20px var(--taste-sans);letter-spacing:-0.13px;color:#4a4a4a">Collections</span><span class="label">sidebar label · 450 · 13/20 · #4a4a4a</span></div>
+  <div class="row"><span style="font:500 12px/16px var(--taste-sans);color:#4a4a4a">3 variants</span><span class="label">meta · 500 · 12/16</span></div>
+  <div class="row"><span style="font:400 11px/12px var(--taste-sans);letter-spacing:-0.11px;color:#606060">$18.00 · 12 available</span><span class="label">fine · 400 · 11/12</span></div>
+</template>
+
+<template id="signature" data-name="Signature · option bar over a variant list and its detail" data-w="900">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/20px var(--taste-sans); letter-spacing: -0.13px; padding: 28px; }
+    .wrap { border-radius: 20px; background: var(--taste-well); }
+    .bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+    .opt { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 9999px; background: #fff; box-shadow: 0 0 0 1px var(--taste-edge); }
+    .opt b { font-weight: 500; padding: 2px 8px; }
+    .opt span { padding: 2px 8px; border-radius: 9999px; background: var(--taste-fill); color: var(--taste-ink-soft); }
+    .plus { width: 28px; height: 28px; border-radius: 9999px; display: grid; place-items: center; color: var(--taste-ink-soft); }
+    .plus:hover { background: var(--taste-fill); }
+    .body { display: grid; grid-template-columns: 220px 1fr; background: #fff; border-radius: 20px; box-shadow: var(--taste-card); min-height: 300px; }
+    .list { padding: 12px; border-right: 1px solid var(--taste-line); }
+    .search { display: flex; gap: 8px; align-items: center; height: 32px; padding: 0 10px; border-radius: 12px; box-shadow: 0 0 0 1px var(--taste-edge); color: var(--taste-ink-mute); }
+    .count { display: flex; gap: 8px; align-items: center; margin: 10px 4px 6px; color: var(--taste-ink-soft); font-weight: 500; }
+    .cb { width: 15px; height: 15px; border-radius: 4px; box-shadow: inset 0 0 0 1px #b5b5b5; background: #fff; }
+    .row { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 12px; cursor: default; transition: background .15s cubic-bezier(.25,.1,.25,1); }
+    .row:hover { background: var(--taste-well); }
+    .row.on { background: var(--taste-fill); }
+    .sw { width: 32px; height: 32px; border-radius: 8px; box-shadow: 0 0 0 1px var(--taste-edge); }
+    .row small { display: block; font-size: 11px; line-height: 12px; color: #606060; }
+    .detail { padding: 20px; }
+    .head { display: flex; gap: 14px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--taste-line); }
+    .big { width: 72px; height: 72px; border-radius: 12px; box-shadow: 0 0 0 1px var(--taste-edge); }
+    .lbl { font-weight: 500; margin: 16px 0 6px; }
+    .in { display: inline-flex; width: 180px; height: 32px; align-items: center; padding: 0 12px; border-radius: 12px; box-shadow: 0 0 0 1px var(--taste-edge); }
+    .chips { display: flex; gap: 8px; margin-top: 10px; }
+    .chip { padding: 4px 10px; border-radius: 9999px; background: var(--taste-fill); color: var(--taste-ink-soft); font-weight: 500; }
+    @media (prefers-reduced-motion: reduce) { .row { transition: none; } }
+  </style>
+  <div class="wrap">
+    <div class="bar"><span class="opt"><b>Glaze</b><span>Sand</span><span>Moss</span><span>Ink</span></span><span class="opt"><b>Size</b><span>Mug</span><span>Bowl</span></span><span class="plus">+</span></div>
+    <div class="body">
+      <div class="list">
+        <div class="search">⌕ Search</div>
+        <div class="count"><span class="cb"></span>6 variants</div>
+        <div class="row on"><span class="sw" style="background:linear-gradient(135deg,#e6d6bb,#c9b28b)"></span><div>Sand / Mug<small>$24.00 · 12 available</small></div></div>
+        <div class="row"><span class="sw" style="background:linear-gradient(135deg,#e6d6bb,#c9b28b)"></span><div>Sand / Bowl<small>$28.00 · 4 available</small></div></div>
+        <div class="row"><span class="sw" style="background:linear-gradient(135deg,#9bb08a,#5f7350)"></span><div>Moss / Mug<small>$24.00 · 0 available</small></div></div>
+        <div class="row"><span class="sw" style="background:linear-gradient(135deg,#3a4256,#1d2230)"></span><div>Ink / Mug<small>$24.00 · 9 available</small></div></div>
+      </div>
+      <div class="detail">
+        <div class="head"><span class="big" style="background:linear-gradient(135deg,#efe3cc,#c9b28b)"></span><div><b style="font-weight:500">Sand / Mug</b><div style="color:#4a4a4a">Stoneware, 12 oz</div></div></div>
+        <div class="lbl">Price</div><span class="in">$ 24.00</span>
+        <div class="chips"><span class="chip">+ Compare-at</span><span class="chip">+ Cost per item</span></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="buttons" data-name="Button · pill primary and secondary, rest, hover, press, focus" data-w="560">
+  <style>
+    :host { display: grid; gap: 14px; padding: 28px; background: var(--taste-ground); font: 500 13px/16px var(--taste-sans); }
+    .r { display: flex; gap: 10px; align-items: center; }
+    button { font: inherit; border: 0; border-radius: 9999px; padding: 6px 12px; cursor: pointer; transition: background .15s cubic-bezier(.25,.1,.25,1), transform .15s var(--taste-ease); }
+    .p { background: var(--taste-ink); color: #fcfcfc; } .p:hover, .p.h { background: #303030; }
+    .s { background: #fff; color: var(--taste-ink); box-shadow: 0 0 0 1px var(--taste-edge), 0 1px 0 rgba(0,0,0,.05); } .s:hover, .s.h { background: var(--taste-well); }
+    button:active, .a { transform: scale(.97); }
+    button:focus-visible, .f { outline: 2px solid var(--taste-focus); outline-offset: 2px; }
+    button:disabled { opacity: .45; cursor: default; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+    small { font: 400 12px/16px var(--taste-sans); color: #4a4a4a; width: 70px; }
+  </style>
+  <div class="r"><small>rest</small><button class="p">+ Product</button><button class="s">Export</button></div>
+  <div class="r"><small>hover</small><button class="p h">+ Product</button><button class="s h">Export</button></div>
+  <div class="r"><small>press</small><button class="p a">+ Product</button><button class="s a">Export</button></div>
+  <div class="r"><small>focus</small><button class="p f">+ Product</button><button class="s f">Export</button></div>
+  <div class="r"><small>disabled</small><button class="p" disabled>+ Product</button><button class="s" disabled>Export</button></div>
+</template>
+
+<template id="list" data-name="Table · product list with a selection bar" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/20px var(--taste-sans); letter-spacing: -0.13px; padding: 20px; }
+    .filter { display: flex; gap: 10px; align-items: center; height: 36px; padding: 0 12px; border-radius: 12px; box-shadow: var(--taste-card); color: var(--taste-ink-mute); }
+    .filter b { color: var(--taste-ink); font-weight: 500; }
+    .sel { display: flex; gap: 8px; align-items: center; margin-top: 12px; padding: 6px 10px; background: var(--taste-well); border-radius: 12px 12px 0 0; font-weight: 500; }
+    .sel span { padding: 4px 10px; border-radius: 9999px; background: var(--taste-fill); font-size: 12px; line-height: 16px; }
+    .cb { width: 15px; height: 15px; border-radius: 4px; box-shadow: inset 0 0 0 1px #b5b5b5; background: #fff; display: inline-grid; place-items: center; color: #fff; font-size: 10px; }
+    .cb.on { background: var(--taste-ink); box-shadow: none; }
+    .tr { display: grid; grid-template-columns: 24px 40px 1fr 90px 100px 80px; gap: 10px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--taste-line); }
+    .tr.on { background: var(--taste-well); }
+    .tr:hover { background: var(--taste-well); }
+    .th { color: var(--taste-ink-soft); font-weight: 500; font-size: 12px; background: var(--taste-well); }
+    .img { width: 34px; height: 34px; border-radius: 8px; box-shadow: 0 0 0 1px var(--taste-edge); }
+    .ok { justify-self: start; padding: 0 6px; border-radius: 6px; background: var(--taste-success); font-weight: 500; font-size: 12px; }
+    .bad { color: var(--taste-critical); }
+  </style>
+  <div class="filter"><b>All ⌃</b>⌕ Search and filter</div>
+  <div class="sel"><span class="cb on">✓</span>1 selected ⌄<span>Bulk edit</span><span>Set as draft</span><span>⋯</span></div>
+  <div class="tr on"><span class="cb on">✓</span><span class="img" style="background:linear-gradient(135deg,#d7c4a1,#9e865d)"></span><span>Waxed canvas apron</span><span class="ok">Active</span><span class="bad">0 in stock</span><span>Kitchen</span></div>
+  <div class="tr"><span class="cb"></span><span class="img" style="background:linear-gradient(135deg,#c7d0c0,#7f8f74)"></span><span>Linen tea towel</span><span class="ok">Active</span><span>48 in stock</span><span>Kitchen</span></div>
+  <div class="tr"><span class="cb"></span><span class="img" style="background:linear-gradient(135deg,#3a4256,#1d2230)"></span><span>Stoneware mug</span><span class="ok">Active</span><span>21 in stock</span><span>Table</span></div>
+</template>
+
+<template id="savebar" data-name="Motion · save bar drops in from the top" data-w="520">
+  <style>
+    :host { display: block; height: 150px; background: var(--taste-ground); font: 500 13px/16px var(--taste-sans); position: relative; overflow: hidden; }
+    .bar { position: absolute; left: 50%; top: 14px; translate: -50% 0; display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; background: var(--taste-shell); color: #fcfcfc; border-radius: 9999px; box-shadow: 0 8px 24px rgba(0,0,0,.18); animation: drop 3.2s var(--taste-ease) infinite; }
+    .bar span { padding: 6px 12px; border-radius: 9999px; }
+    .d { background: #303030; } .s { background: #fcfcfc; color: var(--taste-ink); }
+    @keyframes drop { 0%,8% { translate: -50% -70px; opacity: 0; } 22%,78% { translate: -50% 0; opacity: 1; } 92%,100% { translate: -50% -70px; opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
+    p { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: #4a4a4a; font-weight: 400; margin: 0; }
+  </style>
+  <div class="bar">Unsaved product <span class="d">Discard</span><span class="s">Save</span></div>
+  <p>Any edit on the page raises it; nothing else moves.</p>
+</template>
+
+<template id="application" data-name="Application · shipping profile card, built from the rules" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-well); padding: 24px; font: 13px/20px var(--taste-sans); letter-spacing: -0.13px; color: var(--taste-ink); }
+    .card { background: #fff; border-radius: 20px; box-shadow: var(--taste-card); }
+    .h { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; font-weight: 500; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid var(--taste-line); }
+    .row small { display: block; color: #4a4a4a; font-size: 12px; line-height: 16px; }
+    .pill { padding: 4px 10px; border-radius: 9999px; background: var(--taste-fill); font-weight: 500; font-size: 12px; line-height: 16px; }
+    .tog { width: 30px; height: 18px; border-radius: 9999px; background: var(--taste-ink); position: relative; }
+    .tog::after { content: ''; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  </style>
+  <div class="card">
+    <div class="h">Ships from Workshop <span class="pill">Edit</span></div>
+    <div class="row"><div>Domestic, flat rate<small>3–5 business days</small></div><b style="font-weight:500">$6.00</b></div>
+    <div class="row"><div>Free over $75<small>Applies at checkout</small></div><span class="tog"></span></div>
+    <div class="row"><div>Local pickup<small>Tuesdays and Fridays</small></div><span class="pill">Off</span></div>
+  </div>
+</template>
+</body>
+</html>

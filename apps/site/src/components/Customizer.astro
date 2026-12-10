@@ -17,7 +17,7 @@ import { frameSvg } from '../lib/frame-svg';
 import { placementsAtBuild } from '../lib/layout-build';
 import Icon from './ui/Icon.astro';
 import ProductDetails from './ProductDetails.astro';
-import { buttonVariants, cn, inputClass, nativeSelectClass } from './ui/variants';
+import { buttonVariants, cn, inputClass, nativeSelectClass, productSplitClass } from './ui/variants';
 
 interface Props {
   product: Product;
@@ -57,7 +57,7 @@ const ideaSvg = (idea: Idea, i: number) => {
 const exampleNote = (side: (typeof SIDES)[number]) => standInNote(preset.sides[side]?.text ?? '');
 const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
 ---
-<div class="customizer grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start md:gap-10" data-customizer={JSON.stringify(config)}>
+<div class={cn('customizer', productSplitClass)} data-customizer={JSON.stringify(config)}>
   <!-- Sticky on phones too, so every change shows while the shopper is choosing. -->
   <div class="preview-dock sticky top-0 z-20 -mx-4 min-w-0 bg-background px-4 pt-2 pb-3 md:top-6 md:mx-0 md:bg-transparent md:p-0">
     <div class="preview rounded-4xl bg-muted p-3 md:p-8" data-preview set:html={svg} />

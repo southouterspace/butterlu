@@ -22,7 +22,7 @@ interface Props {
   ogType?: 'website' | 'product';
   /** Root-relative canonical when it isn't this page (the editor points at its product). */
   canonicalPath?: string;
-  /** A wider page (the homepage), so picture tiles and rows can run nearly edge to edge. */
+  /** A wider page at the header's width (the homepage and product pages in the paper look). */
   wide?: boolean;
 }
 const { title, description, jsonLd = [], noindex = false, image, ogType = 'website', canonicalPath, wide = false } = Astro.props;

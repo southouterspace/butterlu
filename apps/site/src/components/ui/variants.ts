@@ -81,3 +81,11 @@ export const itemTitleClass = 'text-sm leading-snug font-medium';
 export const itemDescriptionClass = 'text-sm leading-normal text-muted-foreground text-balance';
 
 export { cn };
+
+/** The product page and the editor: the frame preview beside its details. In the paper
+ * look the page runs at the header's width (Layout `wide`), so the preview's left edge
+ * lines up with the wordmark and the details' right edge with the cart, and from xl up
+ * it splits 8/4 (Justin, 2026-12-10). Below xl an 8/4 details column is too narrow. */
+export const productSplitClass = paper
+  ? 'grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start md:gap-10 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-12'
+  : 'grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start md:gap-10';

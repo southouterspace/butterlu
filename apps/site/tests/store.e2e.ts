@@ -644,3 +644,38 @@ test('nothing jumps on load, and a big cart reads $1,170.00', async ({ app, brow
   await expect(screen.getByText('Your cart is empty.', { exact: false })).toBeHidden();
   expect(await browser.evaluate(() => document.querySelector('[data-cart-count]')!.textContent)).toBe('30');
 });
+
+test('in the paper look, the product page and the editor split 8/4 at the header width', async ({ app, browser }) => {
+  if (!PAPER) return;
+  await browser.setViewport({ width: 1440, height: 900 });
+  const handle = PRODUCTS.find((p) => p.collections.length > 0)!.handle;
+  try {
+    for (const [path, left, right] of [
+      [`/products/${handle}`, '.pdp-preview', '[data-shop-actions]'],
+      [`/products/${handle}/personalize`, '.preview-dock', '[data-form]'],
+    ] as const) {
+      await app.open(path);
+      const m = await browser.evaluate(
+        ([l, r]) => {
+          const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+          const logo = box('header a[aria-label="ButterLu home"]');
+          const cart = box('header a[href="/cart"]');
+          const a = box(l);
+          const b = box(r);
+          const svg = document.querySelector(`${l} svg`)!.getBoundingClientRect();
+          return { logoLeft: logo.left, previewLeft: a.left, cartRight: cart.right, detailsRight: b.right, ratio: a.width / b.width, svgHeight: svg.height };
+        },
+        [left, right],
+      );
+      // Edges line up with the wordmark and the cart (the cart link pulls 0.5rem into the gutter).
+      expect(Math.abs(m.previewLeft - m.logoLeft)).toBeLessThan(2);
+      expect(Math.abs(m.detailsRight - m.cartRight)).toBeLessThan(10);
+      expect(m.ratio).toBeGreaterThan(1.9);
+      expect(m.ratio).toBeLessThan(2.1);
+      // The sticky preview fits the screen, so the words being edited stay in view.
+      expect(m.svgHeight).toBeLessThanOrEqual(900 - 96 + 1);
+    }
+  } finally {
+    await browser.setViewport({ width: 1280, height: 800 });
+  }
+});

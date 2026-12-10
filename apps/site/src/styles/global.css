@@ -306,6 +306,14 @@
   [data-look='paper'] .button {
     @apply caps h-11 px-6 font-normal;
   }
+  /* The paper look's wide product page: the sticky frame preview stays within the screen,
+     so the words being edited never slide out of view (top offset 1.5rem, padding 2rem
+     each side, a little air). */
+  @media (min-width: 48rem) {
+    [data-look='paper'] :is(.pdp-preview, [data-preview]) svg {
+      max-height: calc(100svh - 6rem);
+    }
+  }
   .button.secondary {
     @apply border border-border bg-background text-foreground hover:bg-muted;
   }

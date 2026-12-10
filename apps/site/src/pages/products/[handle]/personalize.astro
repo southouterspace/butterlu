@@ -6,6 +6,7 @@
 import Layout from '../../../Layout.astro';
 import Customizer from '../../../components/Customizer.astro';
 import { COLLECTIONS, PRODUCTS, type Product } from '../../../catalog/products';
+import { flag } from '../../../lib/flags';
 
 export function getStaticPaths() {
   return PRODUCTS.map((product) => ({ params: { handle: product.handle }, props: { product } }));
@@ -20,6 +21,7 @@ const full = `Personalize ${product.name} | ButterLu`;
 const title = full.length <= 60 ? full : `Personalize ${product.name}`;
 ---
 <Layout
+  wide={flag('paper-look')}
   title={title}
   description={product.seoDescription}
   canonicalPath={`/products/${product.handle}`}

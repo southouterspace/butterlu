@@ -75,6 +75,9 @@ const rules = [
   ['image placeholders only where BUTTERLU_PLACEHOLDERS=1', (html) => process.env.BUTTERLU_PLACEHOLDERS === '1' || !html.includes('data-placeholder')],
   ['worst-case cart data only where BUTTERLU_PLACEHOLDERS=1', (html) => process.env.BUTTERLU_PLACEHOLDERS === '1' || !html.includes('data-demo-lines')],
   ['image placeholders are aria-hidden', (html) => (html.match(/<div\b[^>]*\bdata-placeholder\b[^>]*>/g) ?? []).every((tag) => tag.includes('aria-hidden="true"'))],
+  // The site never names Etsy: no copy, links, markup or alt text (Justin, 2026-12-10).
+  // The admin may name Etsy (chart numbers for fulfilment); customers never see it.
+  ['no mention of Etsy', (html, file) => file.startsWith('admin/') || !/\betsy\b/i.test(html)],
   ['labels are Title Case with &', (html, file) => {
     const bad = labels(html).map(labelProblem).find(Boolean);
     if (bad) labelFailures.add(`${file}: ${bad}`);
@@ -95,6 +98,12 @@ for (const path of files) {
   for (const [name, ok] of rules) {
     if (!ok(html, file)) failures.push(`${file}: ${name}`);
   }
+}
+
+// The machine-readable catalog and the product feed are public too.
+for (const file of ['products.json', 'feeds/google-products.xml']) {
+  const text = await readFile(join(DIST, file), 'utf8').catch(() => '');
+  if (/\betsy\b/i.test(text)) failures.push(`${file}: no mention of Etsy`);
 }
 
 if (failures.length > 0) {

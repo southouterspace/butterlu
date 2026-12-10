@@ -81,8 +81,8 @@ Notes from the audit:
    request after delivery from the first orders. **Owner:** pick the review tool; until
    then, nothing is marked up.
 6. **A real brand.** Google treats "butterlu" as a typo. Fix it with one name everywhere
-   ("Butterlu"), Organization markup with `sameAs` to the Etsy shop, Instagram and Facebook
-   pages, links to butterlu.com from those profiles (check Etsy's rules before linking from
+   ("Butterlu"), Organization markup with `sameAs` to Instagram and Facebook
+   pages (not the Etsy shop: the site never names Etsy, Justin 2026-12-10), links to butterlu.com from those profiles (check Etsy's rules before linking from
    the shop, docs/06), and branded searches over time. **Owner:**
    confirm which profiles are hers and what `boutiquebutterlu.com` is: it ranks #3 for
    "boutique butterlu" with "7–14 day delivery" and splits the brand if it's a second store.

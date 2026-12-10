@@ -146,7 +146,7 @@
   "questions": [
     [
       "Can I ask a question before I order?",
-      "Yes, please do. Message us on Instagram or Facebook at @boutiquebutterlu, or through our Etsy shop, and our small team will get back to you quickly. You’re never just an order number here."
+      "Yes, please do. Message us on Instagram or Facebook at @boutiquebutterlu, and our small team will get back to you quickly. You’re never just an order number here."
     ],
     [
       "Will I see a proof before you make it?",
@@ -197,12 +197,8 @@
       "Reply to your order receipt with a photo within 72 hours of it arriving, and we’ll make it right."
     ],
     [
-      "Is this the same ButterLu as on Etsy?",
-      "Yes. We’ve been making frames on Etsy since 2010, and this shop is our own home for the same handmade frames."
-    ],
-    [
       "Do you ship outside the US?",
-      "Not from this shop yet: checkout takes US addresses only. Our Etsy shop ships internationally, and customs fees or import duties there are the buyer’s responsibility."
+      "Not yet. Checkout takes US addresses only for now."
     ]
   ]
 }

@@ -15,6 +15,5 @@ export const GET: APIRoute = ({ site }) =>
       priceCents: p.priceCents,
       collections: p.collections,
       preset: p.preset,
-      etsyListingId: p.etsyListingId,
     })),
   });

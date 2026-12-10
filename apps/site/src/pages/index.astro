@@ -33,9 +33,8 @@ const jsonLd = [
     name: 'ButterLu',
     alternateName: ['ButterLu Gifts', 'Boutique ButterLu'],
     url: Astro.site?.href,
-    // Profiles that are ButterLu's, so Google ties the brand together (docs/12 §3.6).
-    // Add Instagram and Facebook once the owner confirms them.
-    sameAs: ['https://www.etsy.com/shop/ButterLu'],
+    // No sameAs yet: the site names no other sales channel (Justin, 2026-12-10). Add
+    // Instagram and Facebook profiles once the owner confirms them (docs/12 §3.6).
   },
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'ButterLu', url: Astro.site?.href },
 ];

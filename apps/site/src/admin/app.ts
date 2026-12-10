@@ -25,7 +25,7 @@ import '@ui-sdk/web/slider';
 import '@ui-sdk/web/textarea';
 import '@ui-sdk/web/toast';
 import { createConfirm, createOverlays, createToaster, type ConfirmOptions, type UiAlertDialogElement, type UiCheckboxElement, type UiCheckboxGroupElement, type UiFieldElement, type UiInputElement, type UiRadioGroupElement, type UiSliderElement } from '@ui-sdk/web';
-import { BACKGROUND_SCALE, SHAPES, SHAPE_IDS, SIDES, backgroundRect, backgroundSlack, type BackgroundFit, type FrameSpec, type HexColor, type Side, type SideText } from '@butterlu/frame';
+import { BACKGROUND_SCALE, SHAPES, SHAPE_IDS, SIDES, backgroundRect, backgroundSlack, type BackgroundFit, type FrameSpec, type Side } from '@butterlu/frame';
 import { SEO_LABELS, SEO_LIMITS, TITLE_SUFFIX, checkTemplate, slugify, toLabel, type SeoKey } from '../catalog/check';
 import type { CatalogDoc, CategoryDoc, SeoField, TemplateDoc } from '../catalog/doc';
 import {
@@ -911,7 +911,7 @@ function templateList() {
     count.textContent = `Showing ${shown.length} of ${templates.length} designs`;
     clear.hidden = !filtered;
     if (!templates.length) {
-      body.replaceChildren(emptyState('designs', 'Add your first design', 'A design is a ready-made frame: a shape, a background and words, filed under who it’s for.', btn('New design', () => openTemplate(null), { class: 'btn primary' })));
+      body.replaceChildren(emptyState('designs', 'Add your first design', 'A design is a ready-made frame: a background and words, filed under who it’s for.', btn('New design', () => openTemplate(null), { class: 'btn primary' })));
       return;
     }
     if (!shown.length) {
@@ -1027,9 +1027,8 @@ function templateEditor(handle: string | null): HTMLElement {
   const ready = checkbox('Can be bought as shown in one tap', t.readyAsShown, (on) => (t.readyAsShown = on));
 
   // Design
-  const shape = select(SHAPE_IDS.map((s) => ({ value: s, label: SHAPE_LABEL[s] ?? s })), t.preset.shape, {
-    onchange: () => ((t.preset.shape = shape.value as FrameSpec['shape']), repaint()),
-  });
+  // A design doesn't choose a shape (Justin, 2026-12-10): the shopper picks it in the
+  // customizer. The stored shape is kept for the preview and as the store's starting shape.
   const bgName = h('span', { class: 'muted' });
   const paintBgName = () => (bgName.textContent = data.backgrounds.find((b) => b.id === t.preset.backgroundId)?.name ?? '');
   paintBgName();
@@ -1150,7 +1149,6 @@ function templateEditor(handle: string | null): HTMLElement {
     syncFit();
   });
   for (const r of [scaleIn, xIn, yIn]) r.addEventListener('input', syncFit);
-  shape.addEventListener('change', syncFit);
   bgGrid.addEventListener('change', syncFit);
 
   // Dragging the frame across the sheet map moves x and y by the same rule backgroundRect uses.
@@ -1428,7 +1426,7 @@ function templateEditor(handle: string | null): HTMLElement {
             field('Name', name, undefined, { required: true }),
             field('Web address name', handleIn, isNew ? 'Made from the name: lowercase letters, numbers and dashes.' : `butterlu.com/products/${t.handle}. Fixed once a design exists.`, { required: isNew }),
           ),
-          fieldCard('Design', field('Frame shape', shape), h('p', { class: 'label', id: bgLabel }, 'Background: ', bgName), bgGrid, fitBox, sides),
+          fieldCard('Design', h('p', { class: 'label', id: bgLabel }, 'Background: ', bgName), bgGrid, fitBox, sides),
           fieldCard('Where it goes', field('Who it’s for', forSel), occBox, catBox),
           fieldCard(
             'Words on the page',
@@ -2518,7 +2516,6 @@ function patternsPage(): HTMLElement {
     const words = select(textOptions, c.textColor, {
       onchange: () => {
         c.textColor = words.value;
-        paintPreview();
       },
     });
     const chart = input(c.etsyChart ? String(c.etsyChart) : '', { inputmode: 'numeric', maxlength: 2, autocomplete: 'off', class: 'narrow' });
@@ -2558,18 +2555,7 @@ function patternsPage(): HTMLElement {
         : null,
     );
 
-    const previewBox = h('div', { class: 'pv-previews' });
-    function paintPreview() {
-      if (!isBuiltIn(c)) return previewBox.replaceChildren(h('p', { class: 'hint' }, 'Frame previews show once this sheet is on the site.'));
-      const sideText: SideText = { text: 'Your words here', fontId: data.fonts[0]!.id, color: c.textColor as HexColor };
-      previewBox.replaceChildren(
-        ...SHAPE_IDS.map((shape) =>
-          h('figure', {}, preview({ shape, backgroundId: c.id as FrameSpec['backgroundId'], sides: { top: sideText } }, `${label}, ${SHAPE_LABEL[shape] ?? shape}`), h('figcaption', { class: 'hint' }, SHAPE_LABEL[shape] ?? shape)),
-        ),
-      );
-    }
-    paintPreview();
-    detailBox.replaceChildren(fileCard, colourCard, card('On both shapes', previewBox));
+    detailBox.replaceChildren(fileCard, colourCard);
   }
 
   async function doSave(): Promise<boolean> {
@@ -2800,13 +2786,29 @@ function initials(who: string): string {
   return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase();
 }
 
+/** Asli's wordmark, from the sprite the admin page ships in the Shopify look (Wordmark.astro). */
+function wordmark(): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'wordmark');
+  svg.setAttribute('viewBox', '0 0 2158 952');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', '#butterlu-wordmark');
+  svg.append(use);
+  return svg;
+}
+
 function topbar(): HTMLElement {
   const menu = h('button', { type: 'button', class: 'btn icon-only menu-btn', 'aria-label': 'Menu', 'aria-expanded': 'false', 'aria-controls': 'sidenav', onclick: () => toggleNav() }, icon('menu'));
   return h(
     'header',
     { class: 'topbar' },
     menu,
-    h('a', { class: 'brand', href: '#/designs' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'B'), h('span', {}, 'ButterLu'), h('span', { class: 'brand-sub' }, 'Store admin')),
+    SHOPIFY_LOOK
+      ? h('a', { class: 'brand', href: '#/designs', 'aria-label': 'ButterLu store admin' }, wordmark())
+      : h('a', { class: 'brand', href: '#/designs' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'B'), h('span', {}, 'ButterLu'), h('span', { class: 'brand-sub' }, 'Store admin')),
     h('span', { class: 'spacer' }),
     data.setup.signIn === 'workos'
       ? h(

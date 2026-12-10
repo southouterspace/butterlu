@@ -50,8 +50,6 @@
 :root[data-admin-look='shopify'] { scroll-padding-top: 16px; }
 [data-admin-look='shopify'] .topbar { inset: 0 auto auto 0; width: var(--a-nav-w); height: var(--a-topbar-h); padding: 0 20px; background: transparent; gap: 8px; }
 [data-admin-look='shopify'] .brand { gap: 8px; font-weight: 500; color: #eeeeee; }
-[data-admin-look='shopify'] .brand-mark { width: 24px; height: 24px; border-radius: 6px; font-size: 0.9375rem; }
-[data-admin-look='shopify'] .brand-sub { display: none; }
 [data-admin-look='shopify'] .topbar .spacer { display: none; }
 [data-admin-look='shopify'] .account { position: fixed; left: 12px; bottom: 8px; width: calc(var(--a-nav-w) - 24px); min-height: 30px; padding: 0 8px; gap: 8px; z-index: 31; }
 [data-admin-look='shopify'] .account .avatar { width: 20px; height: 20px; border-radius: 6px; font-size: 0.625rem; }
@@ -213,3 +211,4 @@
 @media (forced-colors: active) {
   [data-admin-look='shopify'] :is(input, textarea, .select-trigger, .page-header .back, .btn) { border: 1px solid CanvasText; }
 }
+[data-admin-look='shopify'] .brand .wordmark { display: block; height: 34px; width: auto; color: #fcfcfc; }

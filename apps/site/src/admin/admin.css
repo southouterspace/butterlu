@@ -613,8 +613,6 @@ address { font-style: normal; line-height: 1.5; }
 .pv-file { display: flex; gap: 16px; align-items: flex-start; }
 .pv-file .stack { flex: 1; min-width: 0; gap: 8px; }
 .pv-file input[type='file'] { font: inherit; max-width: 100%; }
-.pv-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.pv-previews figure { margin: 0; text-align: center; }
 input.narrow { max-width: 6em; }
 .btn-inner { display: inline-flex; align-items: center; gap: 4px; }
 .btn-inner .icon { width: 14px; height: 14px; }

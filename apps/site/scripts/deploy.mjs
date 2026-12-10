@@ -160,6 +160,8 @@ if (blocked) fail(blocked);
 // Set on process.env so the build, its checks and the e2e run against the deployed URL agree.
 if (env.placeholders) process.env.BUTTERLU_PLACEHOLDERS = '1';
 else delete process.env.BUTTERLU_PLACEHOLDERS;
+// Feature flags are on per environment (src/lib/flags.ts); the build and the e2e run read this.
+process.env.BUTTERLU_ENV = name;
 run('bun', ['run', env.check]);
 await env.before?.();
 const url = env.deploy();

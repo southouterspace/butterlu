@@ -1,0 +1,35 @@
+// Feature flags (Justin, 2026-12-10: trunk-based, ship to stage behind flags, cut
+// releases to production from stage). Flags are read at build time, so a flag that is
+// off ships none of its markup or behaviour.
+//
+// Each flag names the environments it is on in. scripts/deploy.mjs sets BUTTERLU_ENV to
+// the environment it builds for (preview, stage, production); a local build or dev
+// server is "local". To release a flag, add 'production' to its list (or delete the
+// flag and its old branch once it has shipped). BUTTERLU_FLAGS overrides for one build:
+// "paper-look" turns a flag on, "-paper-look" turns it off, comma-separated.
+//
+// Plain TypeScript with no Astro imports: the build, the e2e tests and the Worker can all
+// read it.
+export type Env = 'local' | 'preview' | 'stage' | 'production';
+
+export const FLAGS = {
+  /** The Rifle Paper inspired restyle (taste/riflepaperco): Asli's wordmark, serif type,
+   * square corners, the new homepage components. Asli, 2026-12-10. */
+  'paper-look': ['local', 'preview', 'stage'],
+} as const satisfies Record<string, readonly Env[]>;
+export type Flag = keyof typeof FLAGS;
+
+const read = (name: string): string | undefined => (typeof process === 'undefined' ? undefined : process.env[name]);
+
+export function currentEnv(): Env {
+  const e = read('BUTTERLU_ENV');
+  return e === 'preview' || e === 'stage' || e === 'production' ? e : 'local';
+}
+
+/** Whether a flag is on for this build. */
+export function flag(name: Flag, env: Env = currentEnv()): boolean {
+  const overrides = (read('BUTTERLU_FLAGS') ?? '').split(',').map((s) => s.trim());
+  if (overrides.includes(`-${name}`)) return false;
+  if (overrides.includes(name)) return true;
+  return (FLAGS[name] as readonly Env[]).includes(env);
+}

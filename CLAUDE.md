@@ -200,6 +200,12 @@ There is no Turborepo or Nx. One app and one package do not need a task cache, a
 `apps/site/` is the Cloudflare storefront from `docs/07` (plan: `docs/10`). It is separate
 from the Shopify waves above and changes nothing on the live store.
 
+- **Feature flags** (Justin, 2026-12-10): unfinished or unreleased customer-facing work ships
+  to `main` behind a flag in `apps/site/src/lib/flags.ts`, on per environment (local,
+  preview, stage, production). `scripts/deploy.mjs` sets `BUTTERLU_ENV`; tests read the same
+  flag. A release to production turns a flag on by adding `'production'` to its list.
+  `paper-look` is the Rifle Paper inspired restyle; its taste canvas is `taste/riflepaperco`
+  (read its `:root` values and header rules before UI work in that look).
 - **Trunk-based, no PRs** (owner's call, Nov 2026). Agents push small, validated commits
   straight to `main`. Split big changes into steps that each work on their own (add the
   module, then use it; hide unfinished customer-facing work behind a flag). Before a

@@ -36,6 +36,8 @@ export interface Env {
   BUTTERLU_ENV?: string;
   /** Uploaded pattern print sheets (src/catalog/patterns.ts), an R2 bucket. Without it uploads say storage isn't set up. */
   PATTERN_FILES?: R2Bucket;
+  /** Customer photos from Etsy reviews (review-photos.ts), an R2 bucket. Without it /review-photos/* is a 404. */
+  REVIEW_PHOTOS?: R2Bucket;
   /** Fine-grained GitHub token (Contents read and write on this repo) for Publish. Not used until the catalog handover. */
   GITHUB_CATALOG_TOKEN?: string;
 }

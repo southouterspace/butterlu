@@ -3,6 +3,7 @@ import { checkKey, createCheckout } from './checkout';
 import type { Env } from './env';
 import { handleEvent } from './events';
 import { serveMedia } from './media';
+import { serveReviewPhoto } from './review-photos';
 import { handleWebhook } from './webhook';
 
 export default {
@@ -18,6 +19,7 @@ export default {
     }
     if (pathname === '/api/stripe/webhook' && method === 'POST') return handleWebhook(request, env);
     if (pathname.startsWith('/media/') && (method === 'GET' || method === 'HEAD')) return serveMedia(request, env);
+    if (pathname.startsWith('/review-photos/') && (method === 'GET' || method === 'HEAD')) return serveReviewPhoto(request, env);
     const admin = await handleAdmin(request, env);
     if (admin) return admin;
     if (pathname.startsWith('/api/')) return Response.json({ error: 'not found' }, { status: 404 });

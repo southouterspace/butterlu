@@ -98,18 +98,29 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
         <p class="flex min-h-9 items-center justify-center bg-announce px-4 py-2 text-center font-serif text-xs leading-4 tracking-[0.01em] text-white">
           <span>Free U.S. shipping<span class="max-sm:hidden"> on every frame</span> · Handcrafted in our Texas studio</span>
         </p>
-        {/* The wordmark sits centred; menu on the left on phones, cart on the right. */}
+        {/* One row: the wordmark on the left (after the menu button on phones), the nav
+             centred, the cart on the right. The side columns share the spare width, so the
+             nav sits at the true centre of the header. */}
         <div class="mx-auto grid h-16 max-w-[94.5rem] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 md:px-8 lg:h-20 lg:px-12">
-          <div>
+          <div class="flex items-center gap-1">
             {/* Phones and tablets: the nav lives in a native popover sheet (no script). */}
             <button type="button" class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-ml-2 lg:hidden')} popovertarget="site-menu" aria-label="Menu">
               <Icon name="menu" class="size-5" />
             </button>
+            <a class="text-foreground no-underline outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-4" href="/" aria-label="ButterLu home">
+              <Wordmark class="h-9 lg:h-12" />
+            </a>
           </div>
-          <a class="text-foreground no-underline outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-4" href="/" aria-label="ButterLu home">
-            <Wordmark class="h-9 lg:h-12" />
-          </a>
-          <a class="-mr-2 inline-flex h-10 items-center gap-2 justify-self-end px-2 caps text-muted-foreground no-underline hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none" href="/cart">
+          <nav class="hidden lg:block" aria-label="Shop">
+            <ul class="flex items-center justify-center gap-2 xl:gap-4">
+              <li><button type="button" class={triggerClass} popovertarget="menu-for">Who It’s For <Icon name="chevron-down" /></button></li>
+              <li><button type="button" class={triggerClass} popovertarget="menu-occasion">Occasion <Icon name="chevron-down" /></button></li>
+              <li><a class={triggerClass} href="/collections/all" aria-current={current('/collections/all')}>Shop All</a></li>
+              <li><a class={triggerClass} href={CREATE_HREF}>Create Your Own</a></li>
+              <li><a class={triggerClass} href="/pages/about" aria-current={current('/pages/about')}>Our Studio</a></li>
+            </ul>
+          </nav>
+          <a class="col-start-3 -mr-2 inline-flex h-10 items-center gap-2 justify-self-end px-2 caps text-muted-foreground no-underline hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none" href="/cart">
             <Icon name="shopping-bag" class="size-5" />
             <span class="max-sm:sr-only">Cart</span>
             <span class={cn(badgeVariants(), 'rounded-full')} data-cart-count>0</span><span class="sr-only"> items</span>
@@ -123,15 +134,6 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
             } catch {}
           </script>
         </div>
-        <nav class="hidden lg:block" aria-label="Shop">
-          <ul class="flex items-center justify-center gap-4 pb-1">
-            <li><button type="button" class={triggerClass} popovertarget="menu-for">Who It’s For <Icon name="chevron-down" /></button></li>
-            <li><button type="button" class={triggerClass} popovertarget="menu-occasion">Occasion <Icon name="chevron-down" /></button></li>
-            <li><a class={triggerClass} href="/collections/all" aria-current={current('/collections/all')}>Shop All</a></li>
-            <li><a class={triggerClass} href={CREATE_HREF}>Create Your Own</a></li>
-            <li><a class={triggerClass} href="/pages/about" aria-current={current('/pages/about')}>Our Studio</a></li>
-          </ul>
-        </nav>
       </header>
     ) : (
       <header class="border-b">
@@ -381,11 +383,11 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
     rotate: 180deg;
   }
   /* The paper look (src/lib/flags.ts): the panel sits under the announcement bar
-     (2.25rem), the logo row (5rem) and the nav row (3rem), square and flat, and the
-     menus' words are the text serif. */
+     (2.25rem) and the header row (5rem), square and flat, and the menus' words are
+     the text serif. */
   [data-look='paper'] .shop-panel {
-    inset-block-start: 10.5rem;
-    max-height: calc(100dvh - 11rem);
+    inset-block-start: 7.5rem;
+    max-height: calc(100dvh - 8rem);
     border-radius: 0;
     box-shadow: 0 12px 32px oklch(0 0 0 / 0.08);
   }

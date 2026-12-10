@@ -33,7 +33,7 @@ test('the home page carries the riflepaperco-style components: quick links, prod
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/');
   expect(await browser.evaluate(() => document.documentElement.dataset.look ?? null)).toBe('paper');
-  // The header is Asli's wordmark, centred, linking home.
+  // The header is Asli's wordmark, linking home.
   await expect(screen.getByRole('link', 'ButterLu home')).toHaveAttribute('href', '/');
   // Quick links and product rows scroll sideways on a phone, with the shadcn scroll fade (Justin's rule).
   await expect(screen.getByRole('navigation', 'Quick links').getByRole('link', 'Grandparents')).toHaveAttribute('href', '/collections/grandparent-frames');
@@ -57,6 +57,26 @@ test('the home page carries the riflepaperco-style components: quick links, prod
   expect(new Set(await tiles()).size).toBe(4);
   await browser.setViewport({ width: 1280, height: 900 });
   expect(new Set(await tiles()).size).toBe(2);
+  // Desktop header (Justin): the wordmark on the left, the nav centred in the same row, the cart on the right.
+  const header = await browser.evaluate(() => {
+    const box = (el: Element | null) => el?.getBoundingClientRect() ?? null;
+    const logo = box(document.querySelector('header a[aria-label="ButterLu home"]'));
+    const nav = box(document.querySelector('header nav[aria-label="Shop"] ul'));
+    const cart = box(document.querySelector('header a[href="/cart"]'));
+    if (!logo || !nav || !cart) return null;
+    return {
+      logoLeft: Math.round(logo.left),
+      navCentre: Math.round(nav.left + nav.width / 2),
+      sameRow: Math.abs(logo.top + logo.height / 2 - (nav.top + nav.height / 2)) < 8 && Math.abs(cart.top + cart.height / 2 - (nav.top + nav.height / 2)) < 8,
+      cartRight: Math.round(document.documentElement.clientWidth - cart.right),
+      width: document.documentElement.clientWidth,
+    };
+  });
+  expect(header).not.toBe(null);
+  expect(header!.sameRow).toBe(true);
+  expect(header!.logoLeft).toBeLessThan(80);
+  expect(Math.abs(header!.navCentre - header!.width / 2)).toBeLessThan(4);
+  expect(header!.cartRight).toBeLessThan(80);
 });
 
 test('the home page opens with a hero image, its buttons, and three value props', async ({ app, browser, screen }) => {

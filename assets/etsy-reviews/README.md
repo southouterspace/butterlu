@@ -25,13 +25,28 @@ Each row: `reviewer` (first name or username), `date_reviewed` (MM/DD/YYYY),
   multi-item order rather than export errors; drop exact copies before display.
 - Completeness: the API reported 13,687 reviews on 2026-10-12, and 50 rows here are dated
   after that, which matches exactly.
-- No listing id. Mapping a review to the frame it was about needs the receipt's
-  transactions (Etsy OAuth, `transactions_r`), which the repo doesn't have.
+- No listing id in this export. `api-reviews.json` below has it.
+
+## API export and photos
+
+`api-reviews.json` is the same 13,737 reviews from the Etsy API
+(`scripts/etsy-export-reviews.mjs`, 2026-12-10): `transactionId`, `listingId` (1,366
+listings), `rating`, `review`, `language`, `createdAt`, and `photoUrl` / `photoFile` for
+the 751 reviews with a customer photo. No reviewer name (the API has none) and no buyer id.
+Join to the download by `order_id` is not possible (receipt vs transaction id); match on
+date and text if needed.
+
+The 751 full-size photos (465 MB) are too big for git. They are in the project's shared
+files at `etsy-review-photos/` (one `<transactionId>.jpg` each) and as
+`etsy-review-photos.zip`. Rerun with `--photos <dir>` to download them again. None carry
+GPS data. Keyless API requests can't page by offset, so the script pages by `max_created`.
 
 ## Use
 
-This came from Asli's own download, not the Etsy API, so the API Terms caching and
-freshness clauses in `docs/06` don't govern how it was obtained. The reviews are still
+The `reviews-*.json` files came from Asli's own download, not the Etsy API, so the API
+Terms caching and freshness clauses in `docs/06` don't govern how they were obtained.
+`api-reviews.json` and the photos did come from the API, so those clauses do apply to
+them (Justin asked for them on 2026-12-10). The reviews are still
 written by buyers, and `reviewer` and `order_id` are personal data: show at most the
 first name, never the order id, keep the original date, and never present a review as a
 purchase on butterlu.com (CLAUDE.md §3.5). Whether to republish on the site is still the

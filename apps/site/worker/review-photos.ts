@@ -1,9 +1,9 @@
-// /review-photos/{full|card}/<transactionId>.webp: customer photos from Etsy reviews, in
+// /review-photos/{full|card}/<id>.webp: customer review photos (id = 16 hex, no marketplace ids), in
 // the REVIEW_PHOTOS R2 bucket (scripts/upload-review-photos.mjs). full is at most 1600 px,
 // card a 480 px square. Keys are immutable, so they cache for a year.
 import type { Env } from './env';
 
-const PATH = /^\/review-photos\/(full|card)\/(\d+)\.webp$/;
+const PATH = /^\/review-photos\/(full|card)\/([0-9a-f]{16})\.webp$/;
 
 export async function serveReviewPhoto(request: Request, env: Env): Promise<Response> {
   const m = PATH.exec(new URL(request.url).pathname);

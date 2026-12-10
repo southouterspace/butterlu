@@ -6,7 +6,9 @@
 //
 // The originals are <transactionId>.jpg, as `scripts/etsy-export-reviews.mjs --photos`
 // writes them. Each becomes full/<id>.webp (at most 1600 px) and card/<id>.webp (480 px
-// square). Needs CLOUDFLARE_API_TOKEN with Workers R2 Storage Write on the Butterlu account.
+// square), where <id> is the first 16 hex of sha256(transactionId): the site shows no
+// Etsy ids. Needs CLOUDFLARE_API_TOKEN with Workers R2 Storage Write on the Butterlu account.
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -48,6 +50,7 @@ for (let cursor = ''; ; ) {
   if (!page.result_info?.is_truncated || !cursor) break;
 }
 
+export const photoId = (transactionId) => createHash('sha256').update(String(transactionId)).digest('hex').slice(0, 16);
 const ids = readdirSync(dir).filter((f) => /^\d+\.jpg$/.test(f)).map((f) => f.slice(0, -4));
 let put = 0, skipped = 0, halted = false;
 const failed = [];
@@ -56,7 +59,7 @@ for (let i = 0; i < ids.length; i += 6) {
     ids.slice(i, i + 6).map(async (id) => {
       const src = readFileSync(join(dir, `${id}.jpg`));
       for (const [size, fn] of Object.entries(SIZES)) {
-        const key = `${size}/${id}.webp`;
+        const key = `${size}/${photoId(id)}.webp`;
         if (existing.has(key)) {
           skipped++;
           continue;

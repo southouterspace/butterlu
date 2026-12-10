@@ -7,8 +7,7 @@ import { flag } from './lib/flags';
 import { badgeVariants, buttonVariants, cn } from './components/ui/variants';
 import './styles/global.css';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
-import caslonDisplay from '@fontsource/libre-caslon-display/files/libre-caslon-display-latin-400-normal.woff2?url';
-import caslonText from '@fontsource/libre-caslon-text/files/libre-caslon-text-latin-400-normal.woff2?url';
+import serifFont from './assets/fonts/butterlu-serif.woff2?url';
 
 interface Props {
   title: string;
@@ -61,6 +60,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content={paper ? '#872f39' : '#ffffff'} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -80,9 +80,8 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
       </>
     )}
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
-    <!-- In the paper look, headings and the nav are Libre Caslon on every page, so both load early. -->
-    {paper && <link rel="preload" href={caslonDisplay} as="font" type="font/woff2" crossorigin />}
-    {paper && <link rel="preload" href={caslonText} as="font" type="font/woff2" crossorigin />}
+    <!-- In the paper look, headings and the nav are ButterLu Serif on every page, so it loads early. -->
+    {paper && <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />}
     <!-- Playfair is the frames' default font, so card previews want it early too. -->
     <link rel="preload" href="/fonts/playfair-display-bold.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Filter chips need script (components/FilterBar.astro); without it the full grid shows. -->

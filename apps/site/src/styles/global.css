@@ -4,9 +4,6 @@
 @import 'tailwindcss';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/inter';
-/* The paper look's faces (src/lib/flags.ts "paper-look"); a face downloads only when used. */
-@import '@fontsource/libre-caslon-display/400.css';
-@import '@fontsource/libre-caslon-text/400.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -15,13 +12,24 @@
 @font-face { font-family: 'Great Vibes'; src: url('/fonts/great-vibes.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Playfair Display'; src: url('/fonts/playfair-display-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Montserrat'; src: url('/fonts/montserrat-semibold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+/* The paper look's serif (src/lib/flags.ts "paper-look"), Justin's ButterLu Serif. It
+   downloads only where it is used. Subset to Latin-1 plus typographic punctuation, with
+   weight kept variable from 300 to 500 and only the layout features text needs (kern,
+   liga, ccmp, locl, case, mark): 110 KB to 29 KB. Rebuild: scripts/subset-serif.sh. */
+@font-face {
+  font-family: 'ButterLu Serif';
+  src: url('./../assets/fonts/butterlu-serif.woff2') format('woff2');
+  font-weight: 300 500;
+  font-style: normal;
+  font-display: swap;
+}
 
 @theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* Inter by default; the display serif in the paper look (below). */
   --font-heading: var(--look-heading);
   /* Nav, links, button words and story copy in the paper look. */
-  --font-serif: 'Libre Caslon Text', Georgia, 'Times New Roman', serif;
+  --font-serif: 'ButterLu Serif', Georgia, 'Times New Roman', serif;
   /* The wordmark only. */
   --font-brand: 'Playfair Display', Georgia, serif;
   --color-background: var(--background);
@@ -144,7 +152,7 @@
   /* Square corners (taste rule 3): every rounded-* step is 0; rounded-full stays round. */
   --radius: 0px;
   --radius-step: 0;
-  --look-heading: 'Libre Caslon Display', Georgia, 'Times New Roman', serif;
+  --look-heading: 'ButterLu Serif', Georgia, 'Times New Roman', serif;
   --band: #faf6ee;
   --announce: #872f39;
   --sage: #ccd5c7;

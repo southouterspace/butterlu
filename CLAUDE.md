@@ -125,7 +125,7 @@ Established via the Shopify Admin API and ShopifyQL. Trust these:
 | **G2** | Line-up decisions (which search-intent pages to build, and each page's preset) | Human | **OPEN** — input ready in `plans/clusters.json` |
 | **G3** | Etsy app credentials | Human | **DONE** — keystring + shared secret obtained |
 | **G4** | Cloudflare connector authorised | Human | **DONE** — reaches the Butterlu account (`5fa93654…`), the only account Butterlu deploys to |
-| **G5** | Etsy's answer on review republishing | Etsy | **OPEN** — email DRAFTED (now says "my own website"), not confirmed sent (see docs/06) |
+| **G5** | Etsy's answer on review republishing | Etsy | **OPEN** — email DRAFTED (now says "my own website"), not confirmed sent (see docs/06). Asli's own export of all 13,737 reviews is in `assets/etsy-reviews/` (2026-12-10) |
 
 G2 is the hinge — it decides which search-intent pages the new site launches with and
 where each old Shopify URL 301s.

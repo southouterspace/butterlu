@@ -4,11 +4,15 @@
 // loads from /api/admin/catalog after sign-in, so the built file holds no catalog data.
 import '../../styles/global.css';
 import '../../admin/admin.css';
+import '../../admin/admin-shopify.css';
+import { flag } from '../../lib/flags';
 import { PHOTO_FILES } from '../../catalog/media';
 // The photo files the build has, for the page components' photo picker. File names only.
+// The Shopify admin look (src/admin/admin-shopify.css) applies only where its flag is on.
+const look = flag('admin-shopify-look') ? 'shopify' : undefined;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-admin-look={look}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

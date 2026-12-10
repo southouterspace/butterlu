@@ -16,6 +16,9 @@ export const FLAGS = {
   /** The Rifle Paper inspired restyle (taste/riflepaperco): Asli's wordmark, serif type,
    * square corners, the new homepage components. Asli, 2026-12-10. */
   'paper-look': ['local', 'preview', 'stage'],
+  /** The store admin in the Shopify admin look (taste/shopify-admin): black shell, one white
+   * sheet, 13px type, pill controls. Justin, 2026-12-10. */
+  'admin-shopify-look': ['local', 'preview', 'stage'],
 } as const satisfies Record<string, readonly Env[]>;
 export type Flag = keyof typeof FLAGS;
 

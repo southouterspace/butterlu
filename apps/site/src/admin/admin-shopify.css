@@ -1,0 +1,146 @@
+/*
+ * The Shopify admin look for the store admin (flag "admin-shopify-look", src/lib/flags.ts;
+ * the admin page sets data-admin-look="shopify" on <html>). Values from the taste canvas in
+ * taste/shopify-admin (Justin, 2026-12-10): 13/20 Inter at -0.13px everywhere, a black
+ * shell around one white sheet, ring-shadow cards at radius 20, pill buttons, colour only
+ * for status. Only overrides live here; admin.css stays the base, so turning the flag off
+ * gives the old look back whole.
+ *
+ * Kept from the base for WCAG 2.2 AA: text fields keep their #8a8a8a edge (3.5:1, 1.4.11),
+ * where Shopify draws a 13% ring that a low-vision user can't find.
+ */
+:root[data-admin-look='shopify'] {
+  --a-canvas: #fff;
+  --a-shell: #0a0a0a;
+  --a-shell-ink: #dcdcdc;
+  --a-shell-ink-2: #a6a6a6;
+  --a-shell-active: #2b2b2b;
+  --a-shell-hover: #1c1c1c;
+  --a-topbar: #0a0a0a;
+  --a-text: #101010;
+  --a-text-2: #4a4a4a;
+  --a-border: #f2f2f2;
+  --a-border-2: #e3e3e3;
+  --a-surface-2: #f7f7f7;
+  --a-surface-hover: #f7f7f7;
+  --a-surface-active: #ebebeb;
+  --a-primary: #101010;
+  --a-primary-hover: #303030;
+  --a-success-tint: oklch(0.7477 0.2647 137.07);
+  --a-success: #101010;
+  --a-ease-out: cubic-bezier(0.2, 0.8, 0, 1);
+  --a-radius: 20px;
+  --a-radius-sm: 12px;
+  --a-shadow: 0 2px 3px -1px rgb(0 0 0 / 0.04), 0 3px 4px -1.5px rgb(0 0 0 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.13);
+  --a-sheet-gap: 4px;
+  --a-sheet-radius: 16px;
+}
+
+:root[data-admin-look='shopify'] body {
+  background: var(--a-shell);
+  font-size: 0.8125rem;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+}
+
+/* Shell: the top bar and the navigation sit on black; the page is one white sheet. */
+[data-admin-look='shopify'] .topbar { background: var(--a-shell); }
+[data-admin-look='shopify'] .brand { font-weight: 500; }
+[data-admin-look='shopify'] .brand-sub { color: var(--a-shell-ink-2); font-weight: 450; }
+[data-admin-look='shopify'] .account .who { color: var(--a-shell-ink-2); }
+[data-admin-look='shopify'] .sidenav { background: var(--a-shell); border-right: 0; padding: 4px 12px 24px; }
+[data-admin-look='shopify'] .nav-heading { color: var(--a-shell-ink-2); font-weight: 450; margin: 16px 8px 4px; }
+[data-admin-look='shopify'] .nav-link { color: var(--a-shell-ink); font-weight: 450; min-height: 30px; padding: 5px 8px; border-radius: 12px; }
+[data-admin-look='shopify'] .nav-link .icon { color: var(--a-shell-ink-2); width: 18px; height: 18px; }
+@media (hover: hover) and (pointer: fine) { [data-admin-look='shopify'] .nav-link:hover { background: var(--a-shell-hover); } }
+[data-admin-look='shopify'] .nav-link[aria-current='page'] { background: var(--a-shell-active); color: #fcfcfc; font-weight: 450; box-shadow: none; }
+[data-admin-look='shopify'] .nav-link[aria-current='page'] .icon { color: #fcfcfc; }
+[data-admin-look='shopify'] .sidenav :focus-visible { outline-color: var(--a-dark-focus); }
+[data-admin-look='shopify'] .main {
+  background: var(--a-canvas);
+  margin: var(--a-topbar-h) var(--a-sheet-gap) var(--a-sheet-gap) var(--a-nav-w);
+  padding: 20px 24px 80px;
+  border-radius: var(--a-sheet-radius);
+  min-height: calc(100dvh - var(--a-topbar-h) - var(--a-sheet-gap));
+}
+
+/* Type: one 13px size; only the page title is larger. */
+[data-admin-look='shopify'] .page-title h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 500; letter-spacing: -0.005em; }
+[data-admin-look='shopify'] :is(.card > legend, .card-title, .card-head > h2, .card-head > legend) { font-size: 0.8125rem; font-weight: 500; }
+[data-admin-look='shopify'] :is(.field > ui-field-label, .seo-head > ui-field-label, .checks > legend, .field-label, .label) { font-weight: 500; }
+[data-admin-look='shopify'] .hint { font-size: 0.75rem; line-height: 1rem; }
+[data-admin-look='shopify'] .banner-title, [data-admin-look='shopify'] ui-alert-dialog-title { font-weight: 500; }
+[data-admin-look='shopify'] .page-header .back { border-radius: 9999px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.13); width: 28px; height: 28px; }
+
+/* Cards: no border, a 13% ring and a soft drop, radius 20. */
+[data-admin-look='shopify'] .card:not(.flush) { padding: 16px; }
+[data-admin-look='shopify'] .sub { border-color: var(--a-border-2); }
+
+/* Controls: pill buttons, radius 12 fields. */
+[data-admin-look='shopify'] .btn { border-radius: 9999px; font-weight: 500; padding: 6px 12px; line-height: 16px; min-height: 28px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.13), 0 1px 0 rgb(0 0 0 / 0.05); }
+[data-admin-look='shopify'] .btn.primary { box-shadow: none; }
+[data-admin-look='shopify'] .btn.plain { box-shadow: none; padding-inline: 4px; }
+[data-admin-look='shopify'] .btn.icon-only { width: 28px; padding: 5px; }
+[data-admin-look='shopify'] :is(input[type='text'], input[type='search'], input:not([type]), textarea, .select-trigger) { border-radius: 12px; }
+[data-admin-look='shopify'] [data-slot='select-content'] { border-radius: 12px; }
+[data-admin-look='shopify'] [data-slot='select-item'] { border-radius: 8px; }
+[data-admin-look='shopify'] .seg { border-radius: 9999px; }
+[data-admin-look='shopify'] .seg .tab, [data-admin-look='shopify'] .seg [data-slot='segmented-control-indicator'] { border-radius: 9999px; }
+[data-admin-look='shopify'] .swatch, [data-admin-look='shopify'] .thumb-box { border-radius: 12px; }
+
+/* Status: the Active pill is the only colour; the rest are grey pills without a dot. */
+[data-admin-look='shopify'] .badge { border-radius: 6px; padding: 0 6px; font-weight: 500; line-height: 20px; }
+[data-admin-look='shopify'] .badge::before { display: none; }
+[data-admin-look='shopify'] .badge.success { color: #101010; }
+
+/* Index tables: a grey head, hairline rows, 13px. */
+[data-admin-look='shopify'] .tabs { border-bottom: 0; padding: 8px 8px 4px; }
+[data-admin-look='shopify'] .tab { border-radius: 9999px; font-weight: 500; }
+[data-admin-look='shopify'] .tabs [data-slot='segmented-control-indicator'] { border-radius: 9999px; }
+[data-admin-look='shopify'] .filters { border-bottom: 0; }
+[data-admin-look='shopify'] .result-count { border-bottom: 0; font-size: 0.75rem; }
+[data-admin-look='shopify'] .table th { font-weight: 500; border-bottom: 0; }
+[data-admin-look='shopify'] .table tr.linked .row-link { font-weight: 500; }
+
+/* Save bar: a black pill that drops in at the top centre of the sheet. */
+[data-admin-look='shopify'] .savebar {
+  inset: 8px auto auto 50%; translate: -50% 0; height: auto; gap: 8px;
+  padding: 4px 4px 4px 14px; border-radius: 9999px; background: var(--a-shell);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  animation: shopify-savebar-in 250ms var(--a-ease-out);
+}
+[data-admin-look='shopify'] .savebar .msg { margin: 0; font-weight: 500; }
+[data-admin-look='shopify'] .savebar .msg .icon { display: none; }
+[data-admin-look='shopify'] .savebar .actions { gap: 4px; }
+[data-admin-look='shopify'] .savebar .btn { background: #303030; box-shadow: none; }
+[data-admin-look='shopify'] .savebar .btn.primary { background: #fcfcfc; color: #101010; }
+@media (hover: hover) and (pointer: fine) {
+  [data-admin-look='shopify'] .savebar .btn:hover { background: #3a3a3a; }
+  [data-admin-look='shopify'] .savebar .btn.primary:hover { background: #e3e3e3; }
+}
+[data-admin-look='shopify'] .topbar .btn { box-shadow: inset 0 0 0 1px var(--a-dark-border); }
+@keyframes shopify-savebar-in { from { opacity: 0; translate: -50% -12px; } }
+
+[data-admin-look='shopify'] ui-toast { border-radius: 12px; }
+
+@media (max-width: 800px) {
+  [data-admin-look='shopify'] .main { margin: var(--a-topbar-h) 0 0; border-radius: var(--a-sheet-radius) var(--a-sheet-radius) 0 0; padding: 12px 12px 80px; }
+  [data-admin-look='shopify'] .savebar { width: calc(100vw - 16px); justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-admin-look='shopify'] .savebar { animation: none; }
+}
+
+/* The frame previews draw their own words; the admin's tracking must not reach them. */
+[data-admin-look='shopify'] svg { letter-spacing: normal; }
+/* The sheet takes focus on each route change for screen readers; it isn't a control, so no ring. */
+[data-admin-look='shopify'] .main:focus { outline: none; }
+
+/* Scroll fades (shadcn scroll-fade-x / -y, added by app.ts in this look). Focused items stop
+   clear of the fade, and browsers without scroll-driven animations get no fade rather than
+   shadcn's static one, which would dim the first and last row of every list for good. */
+[data-admin-look='shopify'] .scroll-fade-y { scroll-padding-block: 40px; }
+[data-admin-look='shopify'] .scroll-fade-x { scroll-padding-inline: 40px; }
+@supports not (animation-timeline: scroll()) {
+  [data-admin-look='shopify'] :is(.scroll-fade-x, .scroll-fade-y) { -webkit-mask-image: none; mask-image: none; }
+}

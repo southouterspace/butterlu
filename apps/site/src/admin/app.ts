@@ -107,6 +107,11 @@ const ORDER_TONE: Record<string, Tone> = { new: 'attention', proofing: 'info', p
 let data: CatalogResponse;
 let orders: OrdersResponse | null = null;
 const root = document.getElementById('admin')!;
+// The Shopify admin look (flag "admin-shopify-look"; the page sets data-admin-look). In it,
+// areas that scroll fade the edge that has more, with shadcn's scroll-fade (Justin, 2026-12-10).
+const SHOPIFY_LOOK = document.documentElement.dataset.adminLook === 'shopify';
+const FADE_X = SHOPIFY_LOOK ? ' scroll-fade-x' : '';
+const FADE_Y = SHOPIFY_LOOK ? ' scroll-fade-y' : '';
 
 // ---------- small DOM helpers ----------
 
@@ -277,7 +282,7 @@ function checkbox(label: string, checked: boolean, onChange: (checked: boolean) 
 function checkGroup(legend: string, items: { value: string; label: string }[], chosen: string[], onChange: (values: string[]) => void, opts: { hideLegend?: boolean } = {}): HTMLElement {
   const group = h(
     'ui-checkbox-group',
-    { class: 'opts' },
+    { class: `opts${FADE_Y}` },
     ...items.map((it) => h('label', {}, h('ui-checkbox', { value: it.value }, h('ui-checkbox-indicator', {}, icon('tick'))), it.label)),
   ) as UiCheckboxGroupElement;
   group.value = items.map((it) => it.value).filter((v) => chosen.includes(v));
@@ -371,7 +376,7 @@ function table(heads: { label: string; cls?: string }[], rows: HTMLTableRowEleme
     h('tbody', {}, ...rows),
   );
   // On a narrow screen the table scrolls sideways rather than being cut off.
-  return h('div', { class: 'table-wrap' }, t);
+  return h('div', { class: `table-wrap${FADE_X}` }, t);
 }
 function linkedRow(...cells: HTMLTableCellElement[]): HTMLTableRowElement {
   return h('tr', { class: 'linked' }, ...cells);
@@ -389,7 +394,7 @@ function statusFilter(label: string, options: string[][], current: string, onCha
   const counts = new Map<string, HTMLElement>();
   const el = h(
     'ui-segmented-control',
-    { class: 'tabs', 'aria-label': label, 'default-value': current || ALL },
+    { class: `tabs${FADE_X}`, 'aria-label': label, 'default-value': current || ALL },
     h('ui-segmented-control-indicator', {}),
     ...options.map(([value, text]) => {
       const n = h('span', { class: 'n' });
@@ -1000,7 +1005,7 @@ function templateEditor(handle: string | null): HTMLElement {
   const bgLabel = id('bg');
   const bgGrid = h(
     'ui-radio-group',
-    { class: 'swatches', 'aria-labelledby': bgLabel, 'default-value': t.preset.backgroundId },
+    { class: `swatches${FADE_Y}`, 'aria-labelledby': bgLabel, 'default-value': t.preset.backgroundId },
     ...data.backgrounds.map((b) =>
       h('label', { class: 'swatch' }, h('ui-radio', { value: b.id }), h('img', { src: backgroundUrl(b.id, 'card'), alt: '', loading: 'lazy', width: 68, height: 50 }), h('span', {}, b.name)),
     ),

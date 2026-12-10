@@ -1,0 +1,66 @@
+---
+// Page component: picture tiles (src/catalog/pages.ts), from riflepaperco.com's
+// editorial grid (taste/riflepaperco, "Signature"). Photos meet edge to edge, two to a
+// row from md up and stacked on phones; one tile, or the odd last one, is a wide banner.
+// Each carries a heading and a small uppercase link with a hairline under it, set light
+// on a dark photo, dark on a light one, or under the photo so a frame's words stay seen. With no photo yet, stage shows the image
+// placeholder and production a sage or blush panel, so the words always have a ground.
+import { Picture } from 'astro:assets';
+import { photo } from '../../catalog/media';
+import type { TilesSection } from '../../catalog/pages';
+import { SHOW_PLACEHOLDERS } from '../../lib/placeholders';
+import Icon from '../ui/Icon.astro';
+import { cn } from '../ui/variants';
+
+interface Props {
+  section: TilesSection;
+}
+const { section: s } = Astro.props;
+const headingId = `${s.id}-heading`;
+const n = s.items.length;
+// A tile spans the row when it is alone or the odd one out at the end.
+const wideAt = (i: number) => n === 1 || (n % 2 === 1 && i === n - 1);
+const TileHeading = s.heading ? 'h3' : 'h2';
+---
+<section data-section="tiles" aria-labelledby={s.heading ? headingId : undefined} aria-label={s.heading ? undefined : 'Featured'}>
+  {s.heading && <h2 id={headingId} class="mb-5 text-center text-[1.75rem] leading-9 md:text-[2.375rem] md:leading-[3rem]">{s.heading}</h2>}
+  <ul class={cn('grid md:grid-cols-2', s.items.some((t) => t.tone === 'below') && 'md:gap-x-6')}>
+    {s.items.map((t, i) => {
+      const img = t.file ? photo(t.file) : null;
+      const wide = wideAt(i);
+      const below = t.tone === 'below';
+      const light = t.tone === 'light' && (!!img || SHOW_PLACEHOLDERS);
+      const ratio = wide ? 'aspect-[4/3] md:aspect-[21/8]' : 'aspect-[4/3]';
+      return (
+        <li class={cn('relative isolate overflow-hidden', wide && 'md:col-span-2')} data-tile>
+          <a href={t.href} class={cn('group grid no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', light ? 'text-white' : 'text-foreground')}>
+            {img ? (
+              <Picture
+                src={img}
+                alt={t.alt}
+                formats={['avif', 'webp']}
+                widths={[...[480, 768, 1152, 1536].filter((w) => w < img.width), Math.min(img.width, 2048)]}
+                sizes={wide ? '(min-width: 94.5rem) 88rem, 100vw' : '(min-width: 94.5rem) 44rem, (min-width: 48rem) 50vw, 100vw'}
+                loading="lazy"
+                decoding="async"
+                class={cn('w-full object-cover [grid-area:1/1] transition-[scale] duration-700 ease-out group-hover:scale-[1.02] motion-reduce:transition-none', ratio)}
+              />
+            ) : SHOW_PLACEHOLDERS ? (
+              <div aria-hidden="true" data-placeholder class={cn('grid w-full place-items-center bg-muted text-muted-foreground [grid-area:1/1]', ratio)}>
+                <Icon name="image" class="size-10" />
+              </div>
+            ) : (
+              !below && <div aria-hidden="true" class={cn('w-full [grid-area:1/1]', i % 2 ? 'bg-blush' : 'bg-sage', wide ? 'aspect-[3/2] md:aspect-[21/6]' : 'aspect-[3/2]')} />
+            )}
+            {/* A soft scrim under light words, so they read on any photo. */}
+            {light && <div aria-hidden="true" class="pointer-events-none bg-gradient-to-t from-black/65 via-black/25 to-transparent [grid-area:1/1]" />}
+            <div class={cn('z-10 px-6 text-center', below ? 'bg-background pt-5 pb-8 md:pb-10' : 'self-end pb-8 [grid-area:1/1] md:pb-12')}>
+              <TileHeading class={cn('mb-3 text-[1.75rem] leading-9 md:text-[2.125rem] md:leading-[2.75rem]', light && 'text-white')}>{t.heading}</TileHeading>
+              <span class="caps link-rule">{t.label}</span>
+            </div>
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+</section>

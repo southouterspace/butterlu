@@ -1,7 +1,10 @@
 ---
 // Page component: short reasons to buy (src/catalog/pages.ts), three columns from md
-// up and stacked on phones, each a shadcn Item with a lucide icon.
+// up and stacked on phones. In the paper look (src/lib/flags.ts) it is riflepaperco.com's
+// promise band (taste/riflepaperco): a cream band, a fine line icon over a display-serif
+// title and grey serif words. Otherwise each is a shadcn Item with a lucide icon.
 import type { ValuePropsSection } from '../../catalog/pages';
+import { flag } from '../../lib/flags';
 import Icon from '../ui/Icon.astro';
 import { cn, itemClass, itemContentClass, itemDescriptionClass, itemMediaIconClass, itemTitleClass } from '../ui/variants';
 
@@ -10,18 +13,34 @@ interface Props {
 }
 const { section: s } = Astro.props;
 const headingId = `${s.id}-heading`;
+const paper = flag('paper-look');
 ---
-<section data-section="value-props" aria-labelledby={s.heading ? headingId : undefined} aria-label={s.heading ? undefined : 'Why ButterLu'}>
-  {s.heading && <h2 id={headingId} class="mb-4 text-xl md:text-2xl">{s.heading}</h2>}
-  <ul class={cn('grid gap-3 md:gap-4', s.items.length >= 3 ? 'md:grid-cols-3' : s.items.length === 2 ? 'md:grid-cols-2' : '')}>
-    {s.items.map((p) => (
-      <li class={cn(itemClass, 'bg-muted/60 p-4 md:flex-col md:items-start')}>
-        <span class={itemMediaIconClass}><Icon name={p.icon} /></span>
-        <span class={itemContentClass}>
-          <span class={itemTitleClass}>{p.title}</span>
-          {p.text && <span class={itemDescriptionClass}>{p.text}</span>}
-        </span>
-      </li>
-    ))}
-  </ul>
-</section>
+{paper ? (
+  <section data-section="value-props" class="bg-band px-6 py-10 md:px-10 md:py-14" aria-labelledby={s.heading ? headingId : undefined} aria-label={s.heading ? undefined : 'Why ButterLu'}>
+    {s.heading && <h2 id={headingId} class="mb-8 text-center text-[1.75rem] leading-9 md:text-[2.375rem] md:leading-[3rem]">{s.heading}</h2>}
+    <ul class={cn('mx-auto grid max-w-6xl gap-8 text-center md:gap-10', s.items.length >= 3 ? 'md:grid-cols-3' : s.items.length === 2 ? 'md:grid-cols-2' : '')}>
+      {s.items.map((p) => (
+        <li class="flex flex-col items-center">
+          <Icon name={p.icon} class="mb-3 size-5 text-muted-foreground [stroke-width:1.5]" />
+          <span class="font-heading text-xl leading-7 tracking-[0.015em] text-foreground md:text-[1.3125rem]">{p.title}</span>
+          {p.text && <span class="mt-2 max-w-[32ch] font-serif text-sm leading-6 text-balance text-muted-foreground">{p.text}</span>}
+        </li>
+      ))}
+    </ul>
+  </section>
+) : (
+  <section data-section="value-props" aria-labelledby={s.heading ? headingId : undefined} aria-label={s.heading ? undefined : 'Why ButterLu'}>
+    {s.heading && <h2 id={headingId} class="mb-4 text-xl md:text-2xl">{s.heading}</h2>}
+    <ul class={cn('grid gap-3 md:gap-4', s.items.length >= 3 ? 'md:grid-cols-3' : s.items.length === 2 ? 'md:grid-cols-2' : '')}>
+      {s.items.map((p) => (
+        <li class={cn(itemClass, 'bg-muted/60 p-4 md:flex-col md:items-start')}>
+          <span class={itemMediaIconClass}><Icon name={p.icon} /></span>
+          <span class={itemContentClass}>
+            <span class={itemTitleClass}>{p.title}</span>
+            {p.text && <span class={itemDescriptionClass}>{p.text}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

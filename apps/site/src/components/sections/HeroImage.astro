@@ -1,5 +1,8 @@
 ---
-// Page component: a big picture with the page's heading over it (src/catalog/pages.ts).
+// Page component: a big picture with the page's heading over it (src/catalog/pages.ts),
+// In the paper look (src/lib/flags.ts) it is riflepaperco.com's banner
+// (taste/riflepaperco): square photo edges, the words on a flat white panel, the
+// heading in the display serif.
 // Phones stack the picture over the words; from md up the words sit on a card over the
 // picture's lower left, in the same grid cell, so long words grow the hero rather than spill. Until a photo is picked, stage shows the image placeholder
 // (Justin, 2026-11-11) and production shows the words alone.
@@ -8,6 +11,7 @@ import ImagePlaceholder from '../media/ImagePlaceholder.astro';
 import { photo } from '../../catalog/media';
 import type { HeroImageSection } from '../../catalog/pages';
 import { SHOW_PLACEHOLDERS } from '../../lib/placeholders';
+import { flag } from '../../lib/flags';
 import { buttonVariants, cn } from '../ui/variants';
 
 interface Props {
@@ -19,8 +23,9 @@ const { section: s, first } = Astro.props;
 const img = s.image.file ? photo(s.image.file) : null;
 const hasPicture = !!img || SHOW_PLACEHOLDERS;
 const Heading = first ? 'h1' : 'h2';
+const paper = flag('paper-look');
 ---
-<section class="relative md:grid" data-section="hero-image" aria-labelledby={`${s.id}-heading`}>
+<section class="relative md:grid md:grid-cols-1" data-section="hero-image" aria-labelledby={`${s.id}-heading`}>
   {img ? (
     <Picture
       src={img}
@@ -31,15 +36,17 @@ const Heading = first ? 'h1' : 'h2';
       loading={first ? 'eager' : 'lazy'}
       fetchpriority={first ? 'high' : 'auto'}
       decoding="async"
-      class="aspect-[4/3] w-full rounded-4xl object-cover md:[grid-area:1/1] md:aspect-[21/9] md:h-full"
+      class={cn('aspect-[4/3] w-full object-cover md:[grid-area:1/1] md:h-full', paper ? 'md:aspect-[21/8]' : 'rounded-4xl md:aspect-[21/9]')}
     />
   ) : SHOW_PLACEHOLDERS ? (
-    <ImagePlaceholder ratio="21 / 9" class="rounded-4xl md:[grid-area:1/1]" iconClass="size-10" />
+    <ImagePlaceholder ratio={paper ? '21 / 8' : '21 / 9'} class={paper ? 'border-0 md:[grid-area:1/1]' : 'rounded-4xl md:[grid-area:1/1]'} iconClass="size-10" />
   ) : null}
-  <div class={cn('relative', hasPicture ? 'mt-5 md:[grid-area:1/1] md:m-6 md:mt-6 md:max-w-md md:self-end md:justify-self-start md:rounded-3xl md:bg-background/95 md:p-6 md:shadow-sm' : 'max-w-2xl py-6 md:py-12')}>
-    <Heading id={`${s.id}-heading`} class="text-3xl md:text-5xl">{s.heading}</Heading>
-    {s.text && <p class="mt-2 text-lg text-muted-foreground">{s.text}</p>}
-    <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+  <div class={cn('relative', paper
+      ? hasPicture ? 'mt-6 text-center md:[grid-area:1/1] md:m-10 md:max-w-lg md:self-end md:justify-self-start md:bg-background md:p-9 md:text-left' : 'mx-auto max-w-3xl py-8 text-center md:py-16'
+      : hasPicture ? 'mt-5 md:[grid-area:1/1] md:m-6 md:mt-6 md:max-w-md md:self-end md:justify-self-start md:rounded-3xl md:bg-background/95 md:p-6 md:shadow-sm' : 'max-w-2xl py-6 md:py-12')}>
+    <Heading id={`${s.id}-heading`} class={paper ? 'mb-0 text-[2rem] leading-[2.5rem] md:text-[2.625rem] md:leading-[3.25rem]' : 'text-3xl md:text-5xl'}>{s.heading}</Heading>
+    {s.text && <p class={paper ? 'mt-3 font-serif text-base leading-7 text-muted-foreground' : 'mt-2 text-lg text-muted-foreground'}>{s.text}</p>}
+    <div class={paper ? cn('mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap', hasPicture ? 'sm:justify-center md:justify-start' : 'sm:justify-center') : 'mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap'}>
       <a class={cn(buttonVariants({ size: 'lg' }), 'w-full sm:w-auto')} href={s.button.href}>{s.button.label}</a>
       {s.secondary.label && s.secondary.href && (
         <a class={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full sm:w-auto')} href={s.secondary.href}>{s.secondary.label}</a>

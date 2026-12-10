@@ -7,6 +7,10 @@ import { frameSvg } from '../src/lib/frame-svg';
 import { PRODUCTS } from '../src/catalog/products';
 import type { FrameSpec } from '@butterlu/frame';
 import { DEFAULT_MAX_PT } from '@butterlu/frame';
+import { flag } from '../src/lib/flags';
+
+// The environment under test decides the flag, as the build did (scripts/deploy.mjs sets BUTTERLU_ENV).
+const PAPER = flag('paper-look');
 
 const PRODUCT = '/products/grandparent-pregnancy-announcement-frame';
 const EDITOR = `${PRODUCT}/personalize`;
@@ -14,8 +18,45 @@ const NAME = 'Grandparent Pregnancy Announcement Frame';
 
 test('the home page lists frames that link to their pages', async ({ app, screen }) => {
   await app.open('/');
-  await expect(screen.getByRole('heading', 'Most loved designs')).toBeVisible();
+  await expect(screen.getByRole('heading', PAPER ? 'Most Loved Designs' : 'Most loved designs')).toBeVisible();
   await expect(screen.getByRole('link', new RegExp(NAME)).first()).toBeVisible();
+});
+
+test('the home page carries the riflepaperco-style components: quick links, product rows and picture tiles', async ({ app, browser, screen }) => {
+  if (!PAPER) {
+    // Without the paper look the new components stay out of the page and the classic header stays.
+    await app.open('/');
+    expect(await browser.evaluate(() => document.querySelectorAll('[data-section="tiles"], [data-section="product-row"], [data-section="quick-links"]').length)).toBe(0);
+    expect(await browser.evaluate(() => document.documentElement.dataset.look ?? null)).toBe(null);
+    return;
+  }
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/');
+  expect(await browser.evaluate(() => document.documentElement.dataset.look ?? null)).toBe('paper');
+  // The header is Asli's wordmark, centred, linking home.
+  await expect(screen.getByRole('link', 'ButterLu home')).toHaveAttribute('href', '/');
+  // Quick links and product rows scroll sideways on a phone, with the shadcn scroll fade (Justin's rule).
+  await expect(screen.getByRole('navigation', 'Quick links').getByRole('link', 'Grandparents')).toHaveAttribute('href', '/collections/grandparent-frames');
+  const rows = () =>
+    browser.evaluate(() =>
+      [...document.querySelectorAll('[data-section="quick-links"] ul, [data-section="product-row"] ul')].map((ul) => ({
+        fade: ul.classList.contains('scroll-fade-x'),
+        scrolls: ul.scrollWidth > ul.clientWidth,
+      })),
+    );
+  const phone = await rows();
+  expect(phone.length).toBe(3);
+  expect(phone.every((r) => r.fade && r.scrolls)).toBe(true);
+  // A product row: heading, View all, cards to the product pages.
+  const row = screen.getByRole('region', 'For Grandparents');
+  await expect(row.getByRole('link', 'View all')).toHaveAttribute('href', '/collections/grandparent-frames');
+  await expect(row.getByRole('link', /^Grandpa Christmas Frame/)).toHaveAttribute('href', '/products/grandpa-christmas-frame');
+  // Picture tiles: Asli's four gallery photos, two to a row from md up, one under the other on a phone.
+  await expect(screen.getByRole('heading', 'In Their Home')).toBeVisible();
+  const tiles = () => browser.evaluate(() => [...document.querySelectorAll('[data-section="tiles"] [data-tile]')].map((el) => Math.round(el.getBoundingClientRect().top)));
+  expect(new Set(await tiles()).size).toBe(4);
+  await browser.setViewport({ width: 1280, height: 900 });
+  expect(new Set(await tiles()).size).toBe(2);
 });
 
 test('the home page opens with a hero image, its buttons, and three value props', async ({ app, browser, screen }) => {
@@ -33,13 +74,10 @@ test('the home page opens with a hero image, its buttons, and three value props'
   await browser.setViewport({ width: 1280, height: 900 });
   expect(new Set(await tops()).size).toBe(1);
   await browser.setViewport({ width: 390, height: 844 });
-  // Every card still adds as shown.
-  await screen.getByRole('button', `Add to Cart: ${NAME}, as shown`).first().click();
-  await expect(screen.getByText('Added to your cart', { exact: true })).toBeVisible();
-  // Asli's gallery photos fill the In their home row everywhere, production included,
+  // Asli's gallery photos fill the In Their Home tiles everywhere, production included,
   // and the Who it's for and occasion cards carry no line drawings (Justin, 2026-12-07).
-  await expect(screen.getByRole('heading', 'In their home')).toBeVisible();
-  expect(await browser.evaluate(() => document.querySelectorAll('[data-home-photos] img').length)).toBe(4);
+  await expect(screen.getByRole('heading', PAPER ? 'In Their Home' : 'In their home')).toBeVisible();
+  expect(await browser.evaluate((sel) => document.querySelectorAll(sel).length, PAPER ? '[data-section="tiles"] img' : '[data-home-photos] img')).toBe(4);
   expect(await browser.evaluate(() => document.querySelectorAll('[data-shop-by-card] img').length)).toBe(0);
   // Empty photo slots, the hero's included: placeholders on stage and previews only,
   // never in production, where an empty slot (and a photo row with no photos) isn't shown at all.
@@ -53,6 +91,10 @@ test('the home page opens with a hero image, its buttons, and three value props'
     await app.open('/products/mimi-picture-frame');
     expect(await placeholders()).toEqual([]);
   }
+  // Every design card still adds as shown.
+  await app.open('/collections/all');
+  await screen.getByRole('button', `Add to Cart: ${NAME}, as shown`).first().click();
+  await expect(screen.getByText('Added to your cart', { exact: true })).toBeVisible();
 });
 
 test('a category offers its designs, then a blank frame to create your own, and a wording idea fills the frame', async ({ app, screen }) => {

@@ -9,6 +9,8 @@ import { tagsFor } from '../catalog/taxonomy';
 import { frameSvg } from '../lib/frame-svg';
 import { placementsAtBuild } from '../lib/layout-build';
 import { buttonVariants, cardClass, cn } from './ui/variants';
+import { flag } from '../lib/flags';
+const paper = flag('paper-look');
 
 interface Props {
   product: Product;
@@ -26,21 +28,21 @@ const personalizeHref = `${href}/personalize`;
 const titleId = `card-title-${product.handle}`;
 ---
 <li
-  class={cn(cardClass, 'flex flex-col shadow-sm transition-shadow hover:shadow-md')}
+  class={cn(cardClass, paper ? 'flex flex-col' : 'flex flex-col shadow-sm transition-shadow hover:shadow-md')}
   data-card={tags ? '' : undefined}
   data-for={tags ? `${tags.group.key} ${tags.for.key}` : undefined}
   data-occasion={tags?.occasions.map((o) => o.key).join(' ')}
 >
   <a href={href} class="group flex flex-1 flex-col text-foreground no-underline">
-    <div class="bg-muted p-3 sm:p-5" set:html={svg} />
-    <div class="grid gap-1 p-3 sm:p-4">
-      <Heading id={titleId} class="text-sm leading-snug font-medium tracking-normal group-hover:underline sm:text-base">{product.name}</Heading>
-      <span class="text-sm text-muted-foreground">
+    <div class={paper ? 'bg-band p-3 transition-colors group-hover:bg-muted sm:p-5' : 'bg-muted p-3 sm:p-5'} set:html={svg} />
+    <div class={paper ? 'grid gap-1 px-1 pt-3 pb-3 text-center sm:pt-4' : 'grid gap-1 p-3 sm:p-4'}>
+      <Heading id={titleId} class={paper ? 'mb-0 text-base leading-snug group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4 sm:text-lg' : 'text-sm leading-snug font-medium tracking-normal group-hover:underline sm:text-base'}>{product.name}</Heading>
+      <span class={paper ? 'font-serif text-sm text-muted-foreground' : 'text-sm text-muted-foreground'}>
         {formatPrice(product.priceCents)}
       </span>
     </div>
   </a>
-  <div class="flex flex-wrap gap-2 px-3 pb-3 sm:px-4 sm:pb-4" data-shop-actions>
+  <div class={paper ? 'flex flex-wrap gap-2 pb-1' : 'flex flex-wrap gap-2 px-3 pb-3 sm:px-4 sm:pb-4'} data-shop-actions>
     <a
       href={personalizeHref}
       data-personalize="card"

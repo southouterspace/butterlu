@@ -6,16 +6,18 @@
 // button opens straight away.
 import { CREATE_HREF } from '../catalog/taxonomy';
 import { buttonVariants } from './ui/variants';
+import { flag } from '../lib/flags';
 
 interface Props {
   /** Heading id, unique on the page. Shown once per page, as an h2. */
   id?: string;
 }
 const { id = 'frames' } = Astro.props;
+const paper = flag('paper-look');
 ---
-<section id="create" aria-labelledby={id} class="scroll-mt-24 rounded-4xl bg-muted/60 p-4 sm:p-6">
-  <h2 id={id} class="text-lg md:text-xl">Create your own frame</h2>
-  <p class="mt-1 mb-4 max-w-[60ch] text-sm text-muted-foreground">
+<section id="create" aria-labelledby={id} class={paper ? 'scroll-mt-24 bg-band px-6 py-10 text-center sm:py-12' : 'scroll-mt-24 rounded-4xl bg-muted/60 p-4 sm:p-6'}>
+  <h2 id={id} class={paper ? 'text-[1.75rem] leading-9 md:text-[2.375rem] md:leading-[3rem]' : 'text-lg md:text-xl'}>Create your own frame</h2>
+  <p class={paper ? 'mx-auto mt-2 mb-6 max-w-[60ch] font-serif text-base text-muted-foreground' : 'mt-1 mb-4 max-w-[60ch] text-sm text-muted-foreground'}>
     Your design, start to finish.
   </p>
   <a class={buttonVariants({ size: 'lg' })} href={`${CREATE_HREF}/personalize`} data-personalize="create" data-handle={CREATE_HREF.split('/').pop()}>Start Your Own Frame</a>

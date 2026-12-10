@@ -377,7 +377,7 @@ export async function handleCatalogAdmin(request: Request, env: Env, db: D1Datab
       if (!before) return fail(404, 'no such page');
       const page = pageFrom(await readJson(request), before);
       // The Worker can't see which photo files exist; the build checks that, and refuses a missing one.
-      const blocking = checkPage(page);
+      const blocking = checkPage(page, undefined, new Set(doc.categories.map((c) => c.handle)));
       if (blocking.length) return fail(422, 'Fix these first', blocking);
       await save(db, 'page', page.key, page, live.pages.find((p) => p.key === page.key), by, now);
       return json({ ok: true, page });

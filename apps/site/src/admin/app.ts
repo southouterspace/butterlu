@@ -29,14 +29,22 @@ import { BACKGROUND_SCALE, SHAPES, SHAPE_IDS, SIDES, backgroundRect, backgroundS
 import { SEO_LABELS, SEO_LIMITS, TITLE_SUFFIX, checkTemplate, slugify, toLabel, type SeoKey } from '../catalog/check';
 import type { CatalogDoc, CategoryDoc, SeoField, TemplateDoc } from '../catalog/doc';
 import {
+  BEST_SELLERS,
   LIMITS,
   MAX_QUESTIONS,
+  MAX_QUICK_LINKS,
   MAX_SECTIONS,
+  MAX_TILES,
   MAX_VALUE_PROPS,
+  PRODUCT_ROW_COUNT,
   SECTION_TYPES,
   VALUE_PROP_ICONS,
   newSection,
   type HeroImageSection,
+  type ProductRowSection,
+  type QuickLinksSection,
+  type TileTone,
+  type TilesSection,
   type PageDoc,
   type QuestionDoc,
   type SectionDoc,
@@ -1850,6 +1858,111 @@ function pageEditor(key: string): HTMLElement {
     ];
   }
 
+  /** The list inside section card `sectionIndex`, for keeping focus after a move or remove. */
+  const listIn = (sectionIndex: number) => box.querySelectorAll<HTMLElement>(':scope > .card[data-section]')[sectionIndex]!.querySelector<HTMLElement>('.list')!;
+  const removeBtn = <T,>(arr: T[], i: number, nm: string, sectionIndex: number) =>
+    btn(
+      'Remove',
+      () => {
+        arr.splice(i, 1);
+        paint();
+        focusAfterRemove(listIn(sectionIndex), ':scope > li', i, '.btn');
+        // The last one gone: focus the card's Add button, as Value Props does.
+        if (!arr.length) box.querySelectorAll<HTMLElement>(':scope > .card[data-section]')[sectionIndex]!.querySelector<HTMLElement>(':scope > div > .btn')?.focus();
+      },
+      { class: 'btn plain danger', 'aria-label': `Remove ${nm}`, 'data-remove': true },
+    );
+
+  const TONES: { value: TileTone; label: string }[] = [
+    { value: 'below', label: 'Words under the photo' },
+    { value: 'light', label: 'Light words over a dark photo' },
+    { value: 'dark', label: 'Dark words over a light photo' },
+  ];
+
+  function tilesFields(s: TilesSection, sectionIndex: number): HTMLElement[] {
+    const list = h('ul', { class: 'list' });
+    const moveTile = swapper(s.items, paint, () => listIn(sectionIndex), ':scope > li');
+    list.append(
+      ...s.items.map((t, i) => {
+        const nm = t.heading || `tile ${i + 1}`;
+        const pick = select([{ value: '', label: 'No photo yet' }, ...photos.map((f) => ({ value: f, label: f }))], t.file, {
+          onchange: () => {
+            t.file = pick.value;
+            paint();
+          },
+        });
+        const tone = select(TONES, t.tone, { onchange: () => (t.tone = tone.value as TileTone) });
+        return h(
+          'li',
+          {},
+          field(`Heading ${i + 1}`, text(t.heading, LIMITS.tileHeading, (v) => (t.heading = v))),
+          h(
+            'div',
+            { class: 'row' },
+            field('Link words', text(t.label, LIMITS.buttonLabel, (v) => (t.label = v), { placeholder: 'Shop now' })),
+            field('Link opens', text(t.href, LIMITS.href, (v) => (t.href = v), { placeholder: '/collections/…' })),
+          ),
+          field('Photo', pick, photos.length ? undefined : 'No photos are on the site yet. Until one is, stage shows an image placeholder and the store a soft colour panel.'),
+          t.file ? field('Describe the photo', text(t.alt, LIMITS.alt, (v) => (t.alt = v))) : null,
+          field('Words', tone, 'Put the words under the photo when it shows a frame’s own words, so they stay in view.'),
+          h('span', { class: 'row center' }, movers(i, s.items.length, nm, (d) => moveTile(i, d), 'horizontal'), removeBtn(s.items, i, nm, sectionIndex)),
+        );
+      }),
+    );
+    return [
+      field('Heading (optional)', text(s.heading, LIMITS.heading, (v) => (s.heading = v))),
+      list,
+      s.items.length < MAX_TILES
+        ? h('div', {}, btn('Add a tile', () => (s.items.push({ heading: '', label: 'Shop now', href: '', file: '', alt: '', tone: 'below' }), paint())))
+        : h('p', { class: 'hint' }, `${MAX_TILES} at most.`),
+      h('p', { class: 'hint' }, 'Two side by side on a computer, stacked on a phone. One tile, or the last of an odd number, runs the full width as a banner.'),
+    ];
+  }
+
+  function rowFields(s: ProductRowSection): HTMLElement[] {
+    const sources = [{ value: BEST_SELLERS, label: 'Best sellers' }, ...data.doc.categories.map((c) => ({ value: c.handle, label: c.name }))];
+    const src = select(sources, s.source, { onchange: () => (s.source = src.value) });
+    const counts = Array.from({ length: PRODUCT_ROW_COUNT.max - PRODUCT_ROW_COUNT.min + 1 }, (_, k) => String(PRODUCT_ROW_COUNT.min + k));
+    const count = select(counts.map((c) => ({ value: c, label: `${c} designs` })), String(s.count), { onchange: () => (s.count = Number(count.value)) });
+    return [
+      field('Heading', text(s.heading, LIMITS.heading, (v) => (s.heading = v))),
+      h('div', { class: 'row' }, field('Designs from', src), field('How many', count)),
+      h(
+        'div',
+        { class: 'row' },
+        field('Link beside the heading (optional)', text(s.link.label, LIMITS.buttonLabel, (v) => (s.link.label = v), { placeholder: 'View all' })),
+        field('Link opens', text(s.link.href, LIMITS.href, (v) => (s.link.href = v), { placeholder: '/collections/all' })),
+      ),
+      h('p', { class: 'hint' }, 'Four show at once on a computer; the rest scroll sideways. A category shows its designs in its own order.'),
+    ];
+  }
+
+  function linksFields(s: QuickLinksSection, sectionIndex: number): HTMLElement[] {
+    const list = h('ul', { class: 'list' });
+    const moveLink = swapper(s.items, paint, () => listIn(sectionIndex), ':scope > li');
+    list.append(
+      ...s.items.map((b, i) => {
+        const nm = b.label || `link ${i + 1}`;
+        return h(
+          'li',
+          {},
+          h(
+            'div',
+            { class: 'row' },
+            field(`Link ${i + 1}`, text(b.label, LIMITS.buttonLabel, (v) => (b.label = v))),
+            field('Opens', text(b.href, LIMITS.href, (v) => (b.href = v), { placeholder: '/collections/…' })),
+          ),
+          h('span', { class: 'row center' }, movers(i, s.items.length, nm, (d) => moveLink(i, d), 'horizontal'), removeBtn(s.items, i, nm, sectionIndex)),
+        );
+      }),
+    );
+    return [
+      list,
+      s.items.length < MAX_QUICK_LINKS ? h('div', {}, btn('Add a link', () => (s.items.push({ label: '', href: '' }), paint()))) : h('p', { class: 'hint' }, `${MAX_QUICK_LINKS} at most.`),
+      h('p', { class: 'hint' }, 'They sit in one line; on a phone the line scrolls sideways.'),
+    ];
+  }
+
   const addType = select(SECTION_TYPES.map((t) => ({ value: t.type, label: t.label })), SECTION_TYPES[0]!.type);
   const addHint = h('p', { class: 'hint' }, SECTION_TYPES[0]!.hint);
   addType.addEventListener('change', () => (addHint.textContent = SECTION_TYPES.find((t) => t.type === addType.value)?.hint ?? ''));
@@ -1881,7 +1994,13 @@ function pageEditor(key: string): HTMLElement {
                   field('Heading (optional)', text(s.heading, LIMITS.heading, (v) => (s.heading = v))),
                   h('p', { class: 'hint' }, `Shows the store’s ${data.doc.questions.length} shared questions. `, h('a', { href: '#/questions' }, 'Edit them under Questions'), '.'),
                 ]
-              : propsFields(s, i)),
+              : s.type === 'tiles'
+                ? tilesFields(s, i)
+                : s.type === 'product-row'
+                  ? rowFields(s)
+                  : s.type === 'quick-links'
+                    ? linksFields(s, i)
+                    : propsFields(s, i)),
         );
       }),
       page.sections.length < MAX_SECTIONS

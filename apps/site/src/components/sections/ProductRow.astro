@@ -1,0 +1,42 @@
+---
+// Page component: a row of designs (src/catalog/pages.ts), from riflepaperco.com's
+// product carousel: the heading on the left, "View all" on the right, then cards in a
+// line that scrolls sideways (snap, with the shadcn scroll-fade on the edges). Cards are
+// flat: the frame on a cream ground, its name in the display serif and the price under.
+import { BEST_SELLERS, type ProductRowSection } from '../../catalog/pages';
+import { DESIGNS, collectionProducts, formatPrice, type Product } from '../../catalog/products';
+import { byBestSelling } from '../../catalog/best-selling';
+import { frameSvg } from '../../lib/frame-svg';
+import { placementsAtBuild } from '../../lib/layout-build';
+
+interface Props {
+  section: ProductRowSection;
+}
+const { section: s } = Astro.props;
+// A category left with no designs (all moved off in the admin) hides the row rather
+// than failing the publish.
+const pool: Product[] = s.source === BEST_SELLERS ? byBestSelling(DESIGNS) : collectionProducts(s.source);
+const items = pool.slice(0, s.count);
+const headingId = `${s.id}-heading`;
+---
+{items.length > 0 && <section data-section="product-row" aria-labelledby={headingId}>
+  <div class="mb-5 flex items-baseline justify-between gap-4">
+    <h2 id={headingId} class="text-[1.75rem] leading-9 md:text-[2.375rem] md:leading-[3rem]">{s.heading}</h2>
+    {s.link.label && s.link.href && <a href={s.link.href} class="caps link-rule shrink-0 text-foreground">{s.link.label}</a>}
+  </div>
+  <ul class="scroll-fade-x -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:px-0 md:gap-6">
+    {items.map((p, i) => {
+      const svg = frameSvg(p.preset, placementsAtBuild(p.preset), { idPrefix: `row-${s.id}-${p.handle}`, photoHint: false, size: 'card', lazy: i > 3 });
+      return (
+        <li class="w-[68%] shrink-0 snap-start sm:w-[40%] md:w-[calc((100%-3*1.5rem)/4)]">
+          <a href={`/products/${p.handle}`} class="group block pb-1 text-center text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+            <div class="bg-band px-5 py-7 transition-colors group-hover:bg-muted" set:html={svg} />
+            <h3 class="mt-4 text-lg leading-6 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4 md:text-[1.3125rem] md:leading-7">{p.name}</h3>
+            <p class="mt-1 font-serif text-sm text-muted-foreground">{formatPrice(p.priceCents)}</p>
+            <p class="mt-0.5 font-serif text-xs text-muted-foreground">Personalize every word</p>
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+</section>}

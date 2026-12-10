@@ -2,9 +2,13 @@
 import { COLLECTIONS } from './catalog/products';
 import { CREATE_HREF, OCCASIONS, MENU_GROUPS, groupHref, occasionHref, recipientHref } from './catalog/taxonomy';
 import Icon from './components/ui/Icon.astro';
+import Wordmark from './components/ui/Wordmark.astro';
+import { flag } from './lib/flags';
 import { badgeVariants, buttonVariants, cn } from './components/ui/variants';
 import './styles/global.css';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import caslonDisplay from '@fontsource/libre-caslon-display/files/libre-caslon-display-latin-400-normal.woff2?url';
+import caslonText from '@fontsource/libre-caslon-text/files/libre-caslon-text-latin-400-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -18,8 +22,12 @@ interface Props {
   ogType?: 'website' | 'product';
   /** Root-relative canonical when it isn't this page (the editor points at its product). */
   canonicalPath?: string;
+  /** A wider page (the homepage), so picture tiles and rows can run nearly edge to edge. */
+  wide?: boolean;
 }
-const { title, description, jsonLd = [], noindex = false, image, ogType = 'website', canonicalPath } = Astro.props;
+const { title, description, jsonLd = [], noindex = false, image, ogType = 'website', canonicalPath, wide = false } = Astro.props;
+// The Rifle Paper inspired restyle (src/lib/flags.ts); off, the site looks as it did.
+const paper = flag('paper-look');
 // With build.format 'file', Astro.url.pathname is the output file at build time
 // ("/index.html", "/products/x.html"). Pages are served without the extension, so
 // strip it for the canonical, og:url and the nav's current-page match.
@@ -29,7 +37,8 @@ const canonical = new URL(canonicalPath ?? path, Astro.site);
 // a person or occasion without its own category opens the page filtered.
 const current = (href: string) => (path === href ? 'page' : undefined);
 const menuLink = 'block rounded-2xl px-3 py-2 text-foreground no-underline hover:bg-muted aria-[current=page]:bg-muted';
-const triggerClass = cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'text-muted-foreground');
+// The paper look's desktop nav: grey serif words that take ink (taste/riflepaperco).
+const triggerClass = paper ? 'inline-flex h-11 items-center gap-1 px-3 font-serif text-sm text-muted-foreground no-underline outline-none hover:text-foreground aria-expanded:text-foreground aria-[current=page]:text-foreground focus-visible:ring-1 focus-visible:ring-ring [&_svg]:size-3.5' : cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'text-muted-foreground');
 // Funnel step for the page-view beacon (docs/11). `path` above already has the
 // build file name (/index.html, /cart.html) stripped.
 const page = path;
@@ -47,11 +56,11 @@ const pageType =
 const pageHandle = pageType === 'product' || pageType === 'personalize' || pageType === 'collection' ? slug : undefined;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look={paper ? 'paper' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content={paper ? '#872f39' : '#ffffff'} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -71,43 +80,90 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
       </>
     )}
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
-    <!-- Playfair is the wordmark's face as well as a frame font, so every page wants it early. -->
+    <!-- In the paper look, headings and the nav are Libre Caslon on every page, so both load early. -->
+    {paper && <link rel="preload" href={caslonDisplay} as="font" type="font/woff2" crossorigin />}
+    {paper && <link rel="preload" href={caslonText} as="font" type="font/woff2" crossorigin />}
+    <!-- Playfair is the frames' default font, so card previews want it early too. -->
     <link rel="preload" href="/fonts/playfair-display-bold.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Filter chips need script (components/FilterBar.astro); without it the full grid shows. -->
     <noscript><style>[data-filters], [data-ideas], [data-side-adds] { display: none; }</style></noscript>
     {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
   </head>
   <body class="flex min-h-svh flex-col" data-page-type={pageType} data-handle={pageHandle}>
+    {paper && <Wordmark sprite />}
     <a class="sr-only z-50 rounded-3xl bg-background px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2" href="#main">Skip to content</a>
-    <header class="border-b">
-      <div class="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 md:h-16">
-        <!-- Phones and tablets: the nav lives in a native popover sheet (no script). -->
-        <button type="button" class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-ml-2 lg:hidden')} popovertarget="site-menu" aria-label="Menu">
-          <Icon name="menu" class="size-5" />
-        </button>
-        <a class="font-brand text-2xl font-bold tracking-tight text-foreground no-underline" href="/" aria-label="ButterLu home">ButterLu</a>
-        <nav class="ml-6 hidden lg:block" aria-label="Shop">
-          <ul class="flex items-center gap-1">
-            <li><button type="button" class={triggerClass} popovertarget="menu-for">Who It’s For <Icon name="chevron-down" class="size-4" /></button></li>
-            <li><button type="button" class={triggerClass} popovertarget="menu-occasion">Occasion <Icon name="chevron-down" class="size-4" /></button></li>
-            <li><a class={cn(triggerClass, 'aria-[current=page]:bg-muted aria-[current=page]:text-foreground')} href="/collections/all" aria-current={current('/collections/all')}>Shop All</a></li>
+    {paper ? (
+      <header class="border-b">
+        {/* Announcement bar: one line in small serif on the berry band (taste/riflepaperco). */}
+        <p class="flex min-h-9 items-center justify-center bg-announce px-4 py-2 text-center font-serif text-xs leading-4 tracking-[0.01em] text-white">
+          <span>Free U.S. shipping<span class="max-sm:hidden"> on every frame</span> · Handcrafted in our Texas studio</span>
+        </p>
+        {/* The wordmark sits centred; menu on the left on phones, cart on the right. */}
+        <div class="mx-auto grid h-16 max-w-[94.5rem] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 md:px-8 lg:h-20 lg:px-12">
+          <div>
+            {/* Phones and tablets: the nav lives in a native popover sheet (no script). */}
+            <button type="button" class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-ml-2 lg:hidden')} popovertarget="site-menu" aria-label="Menu">
+              <Icon name="menu" class="size-5" />
+            </button>
+          </div>
+          <a class="text-foreground no-underline outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-4" href="/" aria-label="ButterLu home">
+            <Wordmark class="h-9 lg:h-12" />
+          </a>
+          <a class="-mr-2 inline-flex h-10 items-center gap-2 justify-self-end px-2 caps text-muted-foreground no-underline hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none" href="/cart">
+            <Icon name="shopping-bag" class="size-5" />
+            <span class="max-sm:sr-only">Cart</span>
+            <span class={cn(badgeVariants(), 'rounded-full')} data-cart-count>0</span><span class="sr-only"> items</span>
+          </a>
+          {/* Fill the count before first paint, so a shopper with frames in the cart never
+               sees 0 jump to 2. The module script below keeps it current. */}
+          <script is:inline>
+            try {
+              const n = JSON.parse(localStorage.getItem('butterlu.cart.v1') || '[]').reduce((s, l) => s + (Number(l && l.quantity) || 0), 0);
+              document.currentScript.previousElementSibling.querySelector('[data-cart-count]').textContent = String(n);
+            } catch {}
+          </script>
+        </div>
+        <nav class="hidden lg:block" aria-label="Shop">
+          <ul class="flex items-center justify-center gap-4 pb-1">
+            <li><button type="button" class={triggerClass} popovertarget="menu-for">Who It’s For <Icon name="chevron-down" /></button></li>
+            <li><button type="button" class={triggerClass} popovertarget="menu-occasion">Occasion <Icon name="chevron-down" /></button></li>
+            <li><a class={triggerClass} href="/collections/all" aria-current={current('/collections/all')}>Shop All</a></li>
+            <li><a class={triggerClass} href={CREATE_HREF}>Create Your Own</a></li>
+            <li><a class={triggerClass} href="/pages/about" aria-current={current('/pages/about')}>Our Studio</a></li>
           </ul>
         </nav>
-        <a class={cn(buttonVariants({ variant: 'ghost', size: 'default' }), 'ml-auto -mr-2')} href="/cart">
-          <Icon name="shopping-bag" class="size-5" />
-          <span class="max-sm:sr-only">Cart</span>
-          <span class={badgeVariants()} data-cart-count>0</span><span class="sr-only"> items</span>
-        </a>
-        <!-- Fill the count before first paint, so a shopper with frames in the cart never
-             sees 0 jump to 2. The module script below keeps it current. -->
-        <script is:inline>
-          try {
-            const n = JSON.parse(localStorage.getItem('butterlu.cart.v1') || '[]').reduce((s, l) => s + (Number(l && l.quantity) || 0), 0);
-            document.currentScript.previousElementSibling.querySelector('[data-cart-count]').textContent = String(n);
-          } catch {}
-        </script>
-      </div>
-    </header>
+      </header>
+    ) : (
+      <header class="border-b">
+        <div class="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 md:h-16">
+          {/* Phones and tablets: the nav lives in a native popover sheet (no script). */}
+          <button type="button" class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-ml-2 lg:hidden')} popovertarget="site-menu" aria-label="Menu">
+            <Icon name="menu" class="size-5" />
+          </button>
+          <a class="font-brand text-2xl font-bold tracking-tight text-foreground no-underline" href="/" aria-label="ButterLu home">ButterLu</a>
+          <nav class="ml-6 hidden lg:block" aria-label="Shop">
+            <ul class="flex items-center gap-1">
+              <li><button type="button" class={triggerClass} popovertarget="menu-for">Who It’s For <Icon name="chevron-down" class="size-4" /></button></li>
+              <li><button type="button" class={triggerClass} popovertarget="menu-occasion">Occasion <Icon name="chevron-down" class="size-4" /></button></li>
+              <li><a class={cn(triggerClass, 'aria-[current=page]:bg-muted aria-[current=page]:text-foreground')} href="/collections/all" aria-current={current('/collections/all')}>Shop All</a></li>
+            </ul>
+          </nav>
+          <a class={cn(buttonVariants({ variant: 'ghost', size: 'default' }), 'ml-auto -mr-2')} href="/cart">
+            <Icon name="shopping-bag" class="size-5" />
+            <span class="max-sm:sr-only">Cart</span>
+            <span class={badgeVariants()} data-cart-count>0</span><span class="sr-only"> items</span>
+          </a>
+          {/* Fill the count before first paint, so a shopper with frames in the cart never
+               sees 0 jump to 2. The module script below keeps it current. */}
+          <script is:inline>
+            try {
+              const n = JSON.parse(localStorage.getItem('butterlu.cart.v1') || '[]').reduce((s, l) => s + (Number(l && l.quantity) || 0), 0);
+              document.currentScript.previousElementSibling.querySelector('[data-cart-count]').textContent = String(n);
+            } catch {}
+          </script>
+        </div>
+      </header>
+    )}
     <nav id="menu-for" popover class="shop-panel" aria-labelledby="menu-for-title">
       <p id="menu-for-title" class="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Who It’s For</p>
       <ul class="grid gap-x-6 gap-y-5 sm:grid-cols-3">
@@ -137,7 +193,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
     </nav>
     <div id="site-menu" popover class="site-menu">
       <div class="flex items-center justify-between p-4">
-        <span class="font-brand text-xl font-bold">ButterLu</span>
+        {paper ? (<><Wordmark class="h-8" /><span class="sr-only">ButterLu</span></>) : <span class="font-brand text-xl font-bold">ButterLu</span>}
         <button type="button" class={buttonVariants({ variant: 'ghost', size: 'icon' })} popovertarget="site-menu" popovertargetaction="hide" aria-label="Close menu">
           <Icon name="x" class="size-5" />
         </button>
@@ -172,30 +228,56 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
         </ul>
       </nav>
     </div>
-    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-14 md:pt-8">
+    <main id="main" class={cn('mx-auto w-full flex-1 pt-4 pb-14 md:pt-8', wide && paper ? 'max-w-[94.5rem] px-4 md:px-8 lg:px-12' : 'max-w-6xl px-4')}>
       <slot />
     </main>
-    <footer class="border-t bg-muted/40 py-10 text-sm text-muted-foreground">
-      <div class="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 md:grid-cols-[2fr_1fr_1fr]">
-        <div class="col-span-2 md:col-span-1">
-          <p class="font-brand text-xl font-bold text-foreground">ButterLu</p>
-          <p class="mt-2 max-w-sm">Personalized frames for the people you want to celebrate and remember, made to order.</p>
-          <p class="mt-2 max-w-sm">Handcrafted by our family in our Texas studio, on Etsy since 2010.</p>
+    <!-- Paper look footer: the cream band, serif words, columns of quiet links (taste/riflepaperco). -->
+    {paper ? (
+      <footer class="bg-band py-12 text-sm text-muted-foreground md:py-16">
+        <div class="mx-auto grid max-w-[94.5rem] grid-cols-2 gap-8 px-4 md:grid-cols-[2fr_1fr_1fr] md:px-8 lg:px-12">
+          <div class="col-span-2 md:col-span-1">
+            <Wordmark class="h-10 text-foreground" />
+            <p class="sr-only">ButterLu</p>
+            <p class="mt-4 max-w-sm font-serif leading-6">Personalized frames for the people you want to celebrate and remember, made to order.</p>
+            <p class="mt-2 max-w-sm font-serif leading-6">Handcrafted by our family in our Texas studio, on Etsy since 2010.</p>
+          </div>
+          <nav aria-label="Collections">
+            <h2 class="mb-4 caps text-foreground">Shop</h2>
+            <ul class="grid gap-2 font-serif">{COLLECTIONS.map((c) => <li><a class="no-underline hover:text-foreground hover:underline hover:underline-offset-4" href={`/collections/${c.handle}`}>{c.name}</a></li>)}</ul>
+          </nav>
+          <nav aria-label="Help">
+            <h2 class="mb-4 caps text-foreground">Help</h2>
+            <ul class="grid gap-2 font-serif">
+              <li><a class="no-underline hover:text-foreground hover:underline hover:underline-offset-4" href="/pages/shipping-returns">Shipping & Returns</a></li>
+              <li><a class="no-underline hover:text-foreground hover:underline hover:underline-offset-4" href="/pages/faq">Questions</a></li>
+              <li><a class="no-underline hover:text-foreground hover:underline hover:underline-offset-4" href="/pages/about">About ButterLu</a></li>
+            </ul>
+          </nav>
         </div>
-        <nav aria-label="Collections">
-          <h2 class="mb-3 text-xs font-medium tracking-wide text-foreground uppercase">Shop</h2>
-          <ul class="grid gap-2">{COLLECTIONS.map((c) => <li><a class="no-underline hover:text-foreground hover:underline" href={`/collections/${c.handle}`}>{c.name}</a></li>)}</ul>
-        </nav>
-        <nav aria-label="Help">
-          <h2 class="mb-3 text-xs font-medium tracking-wide text-foreground uppercase">Help</h2>
-          <ul class="grid gap-2">
-            <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/shipping-returns">Shipping & Returns</a></li>
-            <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/faq">Questions</a></li>
-            <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/about">About ButterLu</a></li>
-          </ul>
-        </nav>
-      </div>
-    </footer>
+      </footer>
+    ) : (
+      <footer class="border-t bg-muted/40 py-10 text-sm text-muted-foreground">
+        <div class="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 md:grid-cols-[2fr_1fr_1fr]">
+          <div class="col-span-2 md:col-span-1">
+            <p class="font-brand text-xl font-bold text-foreground">ButterLu</p>
+            <p class="mt-2 max-w-sm">Personalized frames for the people you want to celebrate and remember, made to order.</p>
+            <p class="mt-2 max-w-sm">Handcrafted by our family in our Texas studio, on Etsy since 2010.</p>
+          </div>
+          <nav aria-label="Collections">
+            <h2 class="mb-3 text-xs font-medium tracking-wide text-foreground uppercase">Shop</h2>
+            <ul class="grid gap-2">{COLLECTIONS.map((c) => <li><a class="no-underline hover:text-foreground hover:underline" href={`/collections/${c.handle}`}>{c.name}</a></li>)}</ul>
+          </nav>
+          <nav aria-label="Help">
+            <h2 class="mb-3 text-xs font-medium tracking-wide text-foreground uppercase">Help</h2>
+            <ul class="grid gap-2">
+              <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/shipping-returns">Shipping & Returns</a></li>
+              <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/faq">Questions</a></li>
+              <li><a class="no-underline hover:text-foreground hover:underline" href="/pages/about">About ButterLu</a></li>
+            </ul>
+          </nav>
+        </div>
+      </footer>
+    )}
     <!-- Toasts show in the region; the status line beside it is what screen readers hear. -->
     <div class="toaster" data-toaster></div>
     <p class="sr-only" role="status" data-toast-status></p>
@@ -261,6 +343,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
      scrolls away with it. */
   .shop-panel {
     position: absolute;
+    /* Under the announcement bar (2.25rem), the logo row (5rem) and the nav row (3rem). */
     inset: 4.25rem 0 auto 0;
     margin: 0 auto;
     width: min(56rem, calc(100vw - 2rem));
@@ -296,6 +379,23 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
   }
   .menu-section[open] > summary svg {
     rotate: 180deg;
+  }
+  /* The paper look (src/lib/flags.ts): the panel sits under the announcement bar
+     (2.25rem), the logo row (5rem) and the nav row (3rem), square and flat, and the
+     menus' words are the text serif. */
+  [data-look='paper'] .shop-panel {
+    inset-block-start: 10.5rem;
+    max-height: calc(100dvh - 11rem);
+    border-radius: 0;
+    box-shadow: 0 12px 32px oklch(0 0 0 / 0.08);
+  }
+  [data-look='paper'] :is(.shop-panel, .site-menu) :is(a, p, summary) {
+    font-family: var(--font-serif);
+  }
+  [data-look='paper'] :is(.shop-panel, .site-menu) p:first-child,
+  [data-look='paper'] .menu-section > summary {
+    font-weight: 400;
+    letter-spacing: 0.04em;
   }
   .site-menu::backdrop {
     background: oklch(0 0 0 / 0.3);

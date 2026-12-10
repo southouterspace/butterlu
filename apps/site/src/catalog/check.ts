@@ -188,7 +188,7 @@ export function checkCatalog(doc: CatalogDoc): CheckResult {
     if (o.collection && !categoryHandles.has(o.collection)) errors.push(`${o.label}: opens unknown category "${o.collection}"`);
   }
   errors.push(...checkTaxonomyLabels(doc.taxonomy));
-  for (const p of doc.pages ?? []) errors.push(...checkPage(p));
+  for (const p of doc.pages ?? []) errors.push(...checkPage(p, undefined, categoryHandles));
   if (doc.questions) errors.push(...checkQuestions(doc.questions));
   // Titles that compete with each other in search.
   const titles = new Map<string, string>();

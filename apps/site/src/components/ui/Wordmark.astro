@@ -1,0 +1,23 @@
+---
+// Asli's ButterLu wordmark (her ButterLu-Wordmark-Sharp.png, shared 2026-12-09),
+// traced to one SVG path so it stays sharp at any size and takes the text colour.
+// The path ships once per page in a hidden sprite (<Wordmark sprite />, in Layout) and
+// every other use points at it. The image is decorative; the link or heading around it
+// carries the name.
+import svg from '../../assets/brand/wordmark.svg?raw';
+import { cn } from './variants';
+
+interface Props {
+  class?: string;
+  /** Render the hidden <symbol> the other uses point at. Once per page. */
+  sprite?: boolean;
+}
+const { class: className, sprite = false } = Astro.props;
+const viewBox = /viewBox="([^"]+)"/.exec(svg)![1]!;
+const path = /<path[^>]*\/>/.exec(svg)![0];
+---
+{sprite ? (
+  <svg aria-hidden="true" width="0" height="0" class="absolute" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="butterlu-wordmark" viewBox={viewBox} set:html={path} /></svg>
+) : (
+  <span class={cn('inline-block', className)}><svg aria-hidden="true" focusable="false" viewBox={viewBox} class="block h-full w-auto"><use href="#butterlu-wordmark" /></svg></span>
+)}

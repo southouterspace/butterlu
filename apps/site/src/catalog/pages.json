@@ -6,42 +6,203 @@
       "name": "Homepage",
       "sections": [
         {
+          "type": "quick-links",
+          "id": "quick-links-1",
+          "items": [
+            {
+              "label": "Grandparents",
+              "href": "/collections/grandparent-frames"
+            },
+            {
+              "label": "New Grandparents",
+              "href": "/collections/new-grandparent-to-be"
+            },
+            {
+              "label": "Godparents",
+              "href": "/collections/godparent-frames"
+            },
+            {
+              "label": "Wedding Thank Yous",
+              "href": "/collections/wedding-thank-you-frames"
+            },
+            {
+              "label": "Aunts & Uncles",
+              "href": "/collections/aunt-uncle-frames"
+            },
+            {
+              "label": "New Baby",
+              "href": "/collections/baby-frames"
+            },
+            {
+              "label": "Pet Memorial",
+              "href": "/collections/pet-loss-memorial"
+            }
+          ]
+        },
+        {
           "type": "hero-image",
           "id": "hero-image-1",
           "heading": "Personalized frames for the people you want to celebrate and remember",
           "text": "Every frame is handcrafted in our Texas studio to honor the bonds that matter most. Add their names and your words, and see it before you buy.",
-          "image": { "file": "", "alt": "" },
-          "button": { "label": "Shop All Frames", "href": "/collections/all" },
-          "secondary": { "label": "Personalize Our Best Seller", "href": "/products/grandparent-pregnancy-announcement-frame/personalize" }
+          "image": {
+            "file": "",
+            "alt": ""
+          },
+          "button": {
+            "label": "Shop All Frames",
+            "href": "/collections/all"
+          },
+          "secondary": {
+            "label": "Personalize Our Best Seller",
+            "href": "/products/grandparent-pregnancy-announcement-frame/personalize"
+          }
+        },
+        {
+          "type": "product-row",
+          "id": "product-row-1",
+          "heading": "Most Loved Designs",
+          "source": "best-sellers",
+          "count": 8,
+          "link": {
+            "label": "View all",
+            "href": "/collections/all"
+          }
+        },
+        {
+          "type": "tiles",
+          "id": "tiles-1",
+          "heading": "In Their Home",
+          "items": [
+            {
+              "heading": "For the Mother of the Bride",
+              "label": "Shop wedding frames",
+              "href": "/collections/wedding-thank-you-frames",
+              "file": "home/01-mother-of-the-bride.jpg",
+              "alt": "Gray wood frame reading “Today a bride, tomorrow a wife, forever your little girl” around a mother and bride",
+              "tone": "below"
+            },
+            {
+              "heading": "Thank You for Raising",
+              "label": "Shop wedding frames",
+              "href": "/collections/wedding-thank-you-frames",
+              "file": "home/02-thank-you-for-raising.jpg",
+              "alt": "Scalloped brown frame reading “Thank you for raising the woman of my dreams” around a wedding photo on a footbridge",
+              "tone": "below"
+            },
+            {
+              "heading": "Bridesmaids and Sisters",
+              "label": "Shop wedding frames",
+              "href": "/collections/wedding-thank-you-frames",
+              "file": "home/03-bridesmaid-sister.jpg",
+              "alt": "Scalloped blue frame reading “Today my Bridesmaid, Forever my Sister” around a photo of a bride and her sister",
+              "tone": "below"
+            },
+            {
+              "heading": "Father of the Bride",
+              "label": "Personalize it",
+              "href": "/products/father-of-the-bride-frame/personalize",
+              "file": "home/04-love-you-forever.jpg",
+              "alt": "Gray frame reading “I’ll love you forever, I’ll like you for always” around a father walking his bride",
+              "tone": "below"
+            }
+          ]
+        },
+        {
+          "type": "product-row",
+          "id": "product-row-2",
+          "heading": "For Grandparents",
+          "source": "grandparent-frames",
+          "count": 8,
+          "link": {
+            "label": "View all",
+            "href": "/collections/grandparent-frames"
+          }
         },
         {
           "type": "value-props",
           "id": "value-props-1",
           "heading": "",
           "items": [
-            { "icon": "heart", "title": "Handcrafted in Texas", "text": "Made by hand by our family and team, straight from our hearts into your home." },
-            { "icon": "pen-line", "title": "Made Just for You", "text": "Their names, your words, your colors. Ask us for anything custom." },
-            { "icon": "truck", "title": "Free U.S. Shipping", "text": "Made in 3 to 5 business days, then 2 to 7 business days in the mail." }
+            {
+              "icon": "heart",
+              "title": "Handcrafted in Texas",
+              "text": "Made by hand by our family and team, straight from our hearts into your home."
+            },
+            {
+              "icon": "pen-line",
+              "title": "Made Just for You",
+              "text": "Their names, your words, your colors. Ask us for anything custom."
+            },
+            {
+              "icon": "truck",
+              "title": "Free U.S. Shipping",
+              "text": "Made in 3 to 5 business days, then 2 to 7 business days in the mail."
+            }
           ]
         }
       ]
     }
   ],
   "questions": [
-    ["Can I ask a question before I order?", "Yes, please do. Message us on Instagram or Facebook at @boutiquebutterlu, or through our Etsy shop, and our small team will get back to you quickly. You’re never just an order number here."],
-    ["Will I see a proof before you make it?", "The preview on each design is your proof. It’s drawn from the same layout and fonts we print from, so the words, colors and spacing you see are what arrives. Check names, spelling and dates there before you add it to your cart, because we print exactly what it shows."],
-    ["Can you make a custom frame?", "Absolutely! Custom work is what we do best. Start with Create Your Own Frame to set every word and color yourself, or message us with your text, color and font choices for something you don’t see here."],
-    ["How long does it take to make?", "Every frame is handcrafted to order in our Texas studio. It’s typically ready to ship in 3 to 5 business days, and it can take a little longer in busy seasons like the holidays."],
-    ["How long does shipping take?", "Once it ships, standard shipping in the US takes 2 to 7 business days and is free. You’ll get tracking by email when it ships. Need it by a certain date? Message us before you order and we’ll do our best to help."],
-    ["I spotted a mistake after ordering. Can I fix it?", "Yes, if you’re quick. Reply to your order receipt with the change, and we can update the wording until your frame goes to print."],
-    ["Can I ship it straight to the person it’s for?", "Yes. Enter their address as the shipping address at checkout, and we’ll pack it with care so opening it feels like a warm hug. The frame ships without a photo, so let them know to add their favorite 4x6, or ship it to yourself first if you want the photo inside when you hand it over."],
-    ["Do you print my photo?", "No. The frame arrives empty, ready for a 4x6 photo. Any drugstore photo counter or online print service can print one."],
-    ["My photo isn’t 4x6. Will it work?", "Have it printed at 4x6. A phone photo is a little narrower than 4x6, so the print crops a sliver off the edges; keep faces away from the borders. An ultrasound scan works too once it’s printed at 4x6."],
-    ["How big is the frame?", "About 8.4 by 6.4 inches. It’s a wooden frame, handmade and professionally finished, with glass over the photo and an easel back so it stands on a shelf, desk or nightstand."],
-    ["Can I order several with different names?", "Yes. Personalize each one and add it to your cart, so every grandparent, godparent or sibling gets their own. Each frame is the same price."],
-    ["Do you take returns or exchanges?", "Because every frame is made to order just for you, we don’t take returns or exchanges."],
-    ["What if it arrives damaged or doesn’t match my preview?", "Reply to your order receipt with a photo within 72 hours of it arriving, and we’ll make it right."],
-    ["Is this the same ButterLu as on Etsy?", "Yes. We’ve been making frames on Etsy since 2010, and this shop is our own home for the same handmade frames."],
-    ["Do you ship outside the US?", "Not from this shop yet: checkout takes US addresses only. Our Etsy shop ships internationally, and customs fees or import duties there are the buyer’s responsibility."]
+    [
+      "Can I ask a question before I order?",
+      "Yes, please do. Message us on Instagram or Facebook at @boutiquebutterlu, or through our Etsy shop, and our small team will get back to you quickly. You’re never just an order number here."
+    ],
+    [
+      "Will I see a proof before you make it?",
+      "The preview on each design is your proof. It’s drawn from the same layout and fonts we print from, so the words, colors and spacing you see are what arrives. Check names, spelling and dates there before you add it to your cart, because we print exactly what it shows."
+    ],
+    [
+      "Can you make a custom frame?",
+      "Absolutely! Custom work is what we do best. Start with Create Your Own Frame to set every word and color yourself, or message us with your text, color and font choices for something you don’t see here."
+    ],
+    [
+      "How long does it take to make?",
+      "Every frame is handcrafted to order in our Texas studio. It’s typically ready to ship in 3 to 5 business days, and it can take a little longer in busy seasons like the holidays."
+    ],
+    [
+      "How long does shipping take?",
+      "Once it ships, standard shipping in the US takes 2 to 7 business days and is free. You’ll get tracking by email when it ships. Need it by a certain date? Message us before you order and we’ll do our best to help."
+    ],
+    [
+      "I spotted a mistake after ordering. Can I fix it?",
+      "Yes, if you’re quick. Reply to your order receipt with the change, and we can update the wording until your frame goes to print."
+    ],
+    [
+      "Can I ship it straight to the person it’s for?",
+      "Yes. Enter their address as the shipping address at checkout, and we’ll pack it with care so opening it feels like a warm hug. The frame ships without a photo, so let them know to add their favorite 4x6, or ship it to yourself first if you want the photo inside when you hand it over."
+    ],
+    [
+      "Do you print my photo?",
+      "No. The frame arrives empty, ready for a 4x6 photo. Any drugstore photo counter or online print service can print one."
+    ],
+    [
+      "My photo isn’t 4x6. Will it work?",
+      "Have it printed at 4x6. A phone photo is a little narrower than 4x6, so the print crops a sliver off the edges; keep faces away from the borders. An ultrasound scan works too once it’s printed at 4x6."
+    ],
+    [
+      "How big is the frame?",
+      "About 8.4 by 6.4 inches. It’s a wooden frame, handmade and professionally finished, with glass over the photo and an easel back so it stands on a shelf, desk or nightstand."
+    ],
+    [
+      "Can I order several with different names?",
+      "Yes. Personalize each one and add it to your cart, so every grandparent, godparent or sibling gets their own. Each frame is the same price."
+    ],
+    [
+      "Do you take returns or exchanges?",
+      "Because every frame is made to order just for you, we don’t take returns or exchanges."
+    ],
+    [
+      "What if it arrives damaged or doesn’t match my preview?",
+      "Reply to your order receipt with a photo within 72 hours of it arriving, and we’ll make it right."
+    ],
+    [
+      "Is this the same ButterLu as on Etsy?",
+      "Yes. We’ve been making frames on Etsy since 2010, and this shop is our own home for the same handmade frames."
+    ],
+    [
+      "Do you ship outside the US?",
+      "Not from this shop yet: checkout takes US addresses only. Our Etsy shop ships internationally, and customs fees or import duties there are the buyer’s responsibility."
+    ]
   ]
 }

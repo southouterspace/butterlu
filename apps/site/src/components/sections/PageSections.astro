@@ -4,8 +4,12 @@
 import { PHOTO_FILES } from '../../catalog/media';
 import { checkPage, type PageDoc } from '../../catalog/pages';
 import HeroImage from './HeroImage.astro';
+import ProductRow from './ProductRow.astro';
 import Questions from './Questions.astro';
+import QuickLinks from './QuickLinks.astro';
+import Tiles from './Tiles.astro';
 import ValueProps from './ValueProps.astro';
+import { flag } from '../../lib/flags';
 
 interface Props {
   page: PageDoc;
@@ -14,13 +18,24 @@ const { page } = Astro.props;
 const errors = checkPage(page, new Set(PHOTO_FILES));
 if (errors.length) throw new Error(`pages.json: ${errors.join('; ')}`);
 const firstHero = page.sections.find((s) => s.type === 'hero-image')?.id;
+// Picture Tiles, Product Rows and Quick Links come with the paper look (src/lib/flags.ts);
+// where it is off they are left out and the page shows its other sections.
+const paper = flag('paper-look');
+const PAPER_ONLY = new Set(['tiles', 'product-row', 'quick-links']);
+const sections = paper ? page.sections : page.sections.filter((s) => !PAPER_ONLY.has(s.type));
 ---
-<div class="flex flex-col gap-8 md:gap-10">
-  {page.sections.map((s) =>
+<div class={paper ? 'flex flex-col gap-12 md:gap-16' : 'flex flex-col gap-8 md:gap-10'}>
+  {sections.map((s) =>
     s.type === 'hero-image' ? (
       <HeroImage section={s} first={s.id === firstHero} />
     ) : s.type === 'questions' ? (
       <Questions heading={s.heading} id={`${s.id}-heading`} />
+    ) : s.type === 'tiles' ? (
+      <Tiles section={s} />
+    ) : s.type === 'product-row' ? (
+      <ProductRow section={s} />
+    ) : s.type === 'quick-links' ? (
+      <QuickLinks section={s} />
     ) : (
       <ValueProps section={s} />
     ),

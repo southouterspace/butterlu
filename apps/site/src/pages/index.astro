@@ -7,21 +7,25 @@ import { Picture } from 'astro:assets';
 import { HOME_PHOTO_SLOTS, homeMedia } from '../catalog/media';
 import { BEST_SELLING } from '../catalog/best-selling';
 import { FEATURED, productByHandle } from '../catalog/products';
+import { SHOW_PLACEHOLDERS } from '../lib/placeholders';
+import { flag } from '../lib/flags';
 import { livePage } from '../catalog/pages';
 import PageSections from '../components/sections/PageSections.astro';
-import { SHOW_PLACEHOLDERS } from '../lib/placeholders';
 import { OCCASIONS, MENU_GROUPS, groupHref, occasionHref } from '../catalog/taxonomy';
 import ShopByCard from '../components/ShopByCard.astro';
 
 const homePage = livePage('home');
+// The paper look (src/lib/flags.ts) draws the gallery photos and best sellers as page
+// components (Picture Tiles, Product Rows); without it the page keeps its own rows.
+const paper = flag('paper-look');
 const featured = FEATURED.map((h) => productByHandle(h)!);
-// The link preview shows the top of the hand-kept best selling list (src/catalog/best-selling.ts).
-const hero = productByHandle(BEST_SELLING[0]!)!;
 // The finished gift in a home: photos from Asli's gallery (HOME_MEDIA in
 // src/catalog/media.ts), landscape like her shots so no frame's words get cropped.
 // Stage holds any empty slot with a placeholder; production shows only real photos.
 const homePhotos = homeMedia();
-const homeSlots = SHOW_PLACEHOLDERS ? HOME_PHOTO_SLOTS : homePhotos.length;
+const homeSlots = paper ? 0 : SHOW_PLACEHOLDERS ? HOME_PHOTO_SLOTS : homePhotos.length;
+// The link preview shows the top of the hand-kept best selling list (src/catalog/best-selling.ts).
+const hero = productByHandle(BEST_SELLING[0]!)!;
 const jsonLd = [
   {
     '@context': 'https://schema.org',
@@ -36,9 +40,10 @@ const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'ButterLu', url: Astro.site?.href },
 ];
 ---
-<Layout title="Personalized Picture Frames and Keepsake Gifts | ButterLu" description="Personalized picture frames handcrafted in our Texas studio for grandparents, godparents, weddings, new babies and pet memorials. See it before you buy." jsonLd={jsonLd} image={{ src: `/products/${hero.handle}.jpg`, width: 1200, height: 1200, alt: hero.name }}>
+<Layout wide={paper} title="Personalized Picture Frames and Keepsake Gifts | ButterLu" description="Personalized picture frames handcrafted in our Texas studio for grandparents, godparents, weddings, new babies and pet memorials. See it before you buy." jsonLd={jsonLd} image={{ src: `/products/${hero.handle}.jpg`, width: 1200, height: 1200, alt: hero.name }}>
   {/* The top of the homepage is Asli's page components (src/catalog/pages.json),
-      edited in the store admin: a Hero Image, then Value Props by default. */}
+      edited in the store admin: quick links, the hero, product rows, picture tiles and
+      the promise band, in the riflepaperco.com order (taste/riflepaperco). */}
   <PageSections page={homePage} />
 
   {homeSlots > 0 && (
@@ -58,23 +63,25 @@ const jsonLd = [
     </section>
   )}
 
-  <section aria-labelledby="for-who" class="mt-14">
-    <h2 id="for-who" class="mb-4 text-xl md:text-2xl">Who is it for?</h2>
+  <section aria-labelledby="for-who" class={paper ? 'mt-16' : 'mt-14'}>
+    <h2 id="for-who" class={paper ? 'mb-6 text-center text-[1.75rem] leading-9 md:text-[2.375rem] md:leading-[3rem]' : 'mb-4 text-xl md:text-2xl'}>{paper ? 'Who Is It For?' : 'Who is it for?'}</h2>
     <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
       {MENU_GROUPS.map((g) => <ShopByCard href={groupHref(g)} label={g.label} />)}
     </ul>
-    <h3 class="mt-8 mb-3 text-base font-medium">Or by occasion</h3>
+    <h3 class={paper ? 'mt-10 mb-4 text-center text-xl' : 'mt-8 mb-3 text-base font-medium'}>Or by Occasion</h3>
     <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
       {OCCASIONS.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} />)}
     </ul>
   </section>
 
-  <div class="mt-14"><FrameChoice /></div>
+  <div class={paper ? 'mt-16' : 'mt-14'}><FrameChoice /></div>
 
-  <section aria-labelledby="best" class="mt-14">
-    <h2 id="best" class="mb-4 text-xl md:text-2xl">Most loved designs</h2>
-    <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{featured.map((p, i) => <ProductCard product={p} eager={i < 4} />)}</ul>
-  </section>
+  {!paper && (
+    <section aria-labelledby="best" class="mt-14">
+      <h2 id="best" class="mb-4 text-xl md:text-2xl">Most loved designs</h2>
+      <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{featured.map((p, i) => <ProductCard product={p} eager={i < 4} />)}</ul>
+    </section>
+  )}
 </Layout>
 <script>
   import '../scripts/shop-actions';

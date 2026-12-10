@@ -4,26 +4,34 @@
 // elements (dialog, popover, details, radio, select).
 import { type VariantProps, cva } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
+import { flag } from '@/lib/flags';
+
+// The paper look (flag "paper-look", taste/riflepaperco): button words in small
+// uppercase serif, a deeper green hover, an ink outline that fills on hover, cards flat
+// with no shadow. Square corners come from the radius tokens (global.css).
+const paper = flag('paper-look');
 
 const buttonCva = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-4xl border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap no-underline transition-[background-color,border-color,color,box-shadow,scale] duration-150 ease-out outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  `group/button inline-flex shrink-0 items-center justify-center rounded-4xl border border-transparent bg-clip-padding ${paper ? 'font-serif text-xs leading-4 tracking-[0.04em] uppercase' : 'text-sm font-medium'} whitespace-nowrap no-underline transition-[background-color,border-color,color,box-shadow,scale] duration-150 ease-out outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4`,
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/80',
-        outline: 'border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',
+        default: paper ? 'bg-primary text-primary-foreground hover:bg-[#2f3d34]' : 'bg-primary text-primary-foreground hover:bg-primary/80',
+        outline: paper
+          ? 'border-foreground bg-background text-muted-foreground hover:bg-foreground hover:text-background aria-expanded:bg-foreground aria-expanded:text-background'
+          : 'border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]',
         ghost: 'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',
         destructive: 'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20',
         // The preset's link variant is yellow text, which fails contrast on white; ours is ink.
-        link: 'text-foreground underline underline-offset-4 hover:text-foreground/70',
+        link: paper ? 'link-rule text-foreground' : 'text-foreground underline underline-offset-4 hover:text-foreground/70',
       },
       size: {
-        default: 'h-9 gap-1.5 px-3',
+        default: paper ? 'h-10 gap-1.5 px-4' : 'h-9 gap-1.5 px-3',
         xs: "h-6 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3",
         sm: 'h-8 gap-1 px-3',
-        lg: 'h-10 gap-1.5 px-4',
-        xl: 'h-12 gap-2 px-6 text-base',
+        lg: paper ? 'h-11 gap-1.5 px-6' : 'h-10 gap-1.5 px-4',
+        xl: paper ? 'h-12 gap-2 px-7 text-sm' : 'h-12 gap-2 px-6 text-base',
         icon: 'size-9',
         'icon-sm': 'size-8',
         'icon-lg': 'size-10',
@@ -59,7 +67,7 @@ export const nativeSelectClass =
   'select-chevron h-11 w-full min-w-0 appearance-none rounded-3xl border border-transparent bg-input/50 pr-10 pl-4 text-base transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50 md:h-10 md:pointer-fine:text-sm';
 
 export const cardClass =
-  'group/card flex flex-col overflow-hidden rounded-4xl bg-card text-sm text-card-foreground shadow-md ring-1 ring-foreground/5';
+  `group/card flex flex-col overflow-hidden rounded-4xl bg-card text-sm text-card-foreground${paper ? '' : ' shadow-md ring-1 ring-foreground/5'}`;
 
 /**
  * shadcn's Item (item, item-media variant icon, item-content, item-title,

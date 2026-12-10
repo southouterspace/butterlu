@@ -1,7 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { liveCatalog } from '../src/catalog/doc';
-import { checkPage, livePage, newSection, pageFrom, safeHref, type HeroImageSection, type ValuePropsSection } from '../src/catalog/pages';
+import { checkPage, checkSection, livePage, newSection, pageFrom, safeHref, type HeroImageSection, type ProductRowSection, type QuickLinksSection, type TilesSection, type ValuePropsSection } from '../src/catalog/pages';
 import { handleAdmin } from './admin';
 import type { Env } from './env';
 
@@ -37,11 +37,13 @@ function setup() {
   };
 }
 
-test('the live homepage is a Hero Image, then three Value Props, and passes its checks', () => {
+test('the live homepage runs quick links, the hero, product rows, picture tiles and the promise band, and passes its checks', () => {
   const home = livePage('home');
-  expect(home.sections.map((s) => s.type)).toEqual(['hero-image', 'value-props']);
-  expect((home.sections[1] as ValuePropsSection).items).toHaveLength(3);
-  expect(checkPage(home, new Set())).toEqual([]);
+  expect(home.sections.map((s) => s.type)).toEqual(['quick-links', 'hero-image', 'product-row', 'tiles', 'product-row', 'value-props']);
+  expect((home.sections[5] as ValuePropsSection).items).toHaveLength(3);
+  const photos = new Set((home.sections[3] as TilesSection).items.map((t) => t.file));
+  const categories = new Set(liveCatalog().categories.map((c) => c.handle));
+  expect(checkPage(home, photos, categories)).toEqual([]);
   expect(liveCatalog().pages.map((p) => p.key)).toEqual(['home']);
 });
 
@@ -87,10 +89,12 @@ test('checks catch a missing heading, a bad link, a photo without a description 
 test('Asli adds, edits and reorders homepage components as a draft, and can undo it', async () => {
   const call = setup();
   const home = livePage('home');
+  const hero = home.sections.find((s) => s.type === 'hero-image') as HeroImageSection;
+  const band = home.sections.find((s) => s.type === 'value-props')!;
   const props = newSection('value-props', home.sections.map((s) => s.id));
   expect(props.id).toBe('value-props-2');
-  (home.sections[0] as HeroImageSection).heading = 'Frames Made for Them';
-  const edited = { ...home, sections: [home.sections[0]!, props, home.sections[1]!] };
+  hero.heading = 'Frames Made for Them';
+  const edited = { ...home, sections: [hero, props, band] };
 
   const saved = await call('PUT', '/api/admin/pages/home', edited);
   expect(saved.status).toBe(200);
@@ -104,4 +108,33 @@ test('Asli adds, edits and reorders homepage components as a draft, and can undo
 
   expect((await call('DELETE', '/api/admin/drafts/page/home')).status).toBe(200);
   expect((await call('GET', '/api/admin/catalog')).body.changes).toEqual([]);
+});
+
+test('picture tiles, product rows and quick links are cleaned and checked', () => {
+  const [tiles, row, links] = pageFrom(
+    {
+      sections: [
+        { type: 'tiles', id: 'tiles-1', heading: '', items: [{ heading: 'For Nana', label: 'Shop now', href: '/collections/grandparent-frames', file: '', alt: '', tone: 'neon', extra: 1 }] },
+        { type: 'product-row', id: 'product-row-1', heading: 'Loved', source: 'grandparent-frames', count: '8', link: { label: 'View all', href: '/collections/all' } },
+        { type: 'quick-links', id: 'quick-links-1', items: [{ label: 'Weddings', href: '/collections/wedding-thank-you-frames' }] },
+      ],
+    },
+    { key: 'home', name: 'Homepage', sections: [] },
+  ).sections as [TilesSection, ProductRowSection, QuickLinksSection];
+  // An unknown tone falls back to words under the photo; unknown fields are dropped.
+  expect(tiles.items[0]).toEqual({ heading: 'For Nana', label: 'Shop now', href: '/collections/grandparent-frames', file: '', alt: '', tone: 'below' });
+  expect(row.count).toBe(8);
+  const categories = new Set(['grandparent-frames']);
+  for (const s of [tiles, row, links]) expect(checkSection(s, 1, new Set(), categories)).toEqual([]);
+  // A row takes designs from the best sellers or a real category, 4 to 12 of them.
+  expect(checkSection({ ...row, source: 'best-sellers' }, 1, undefined, categories)).toEqual([]);
+  expect(checkSection({ ...row, source: 'no-such-category' }, 1, undefined, categories)).toEqual(['Section 1 (Product Row): pick where its designs come from']);
+  expect(checkSection({ ...row, count: 3 }, 1)).toEqual(['Section 1 (Product Row): show 4 to 12 designs']);
+  // Empty lists, a missing photo and an unsafe link are refused.
+  expect(checkSection({ ...tiles, items: [] }, 1)).toEqual(['Section 1 (Picture Tiles): add at least one tile']);
+  expect(checkSection({ ...links, items: [] }, 1)).toEqual(['Section 1 (Quick Links): add at least one link']);
+  expect(checkSection({ ...tiles, items: [{ ...tiles.items[0]!, file: 'home/nope.jpg', alt: 'x' }] }, 1, new Set())).toEqual(['Section 1 (Picture Tiles), tile 1: there\'s no photo "home/nope.jpg"']);
+  expect(checkSection({ ...links, items: [{ label: 'Bad', href: 'javascript:alert(1)' }] }, 1)).toEqual(['Section 1 (Quick Links), link 1: the link must start with "/" (a page on the store) or "https://"']);
+  // A new one of each passes as it comes.
+  for (const t of ['tiles', 'product-row', 'quick-links'] as const) expect(checkSection(newSection(t, []), 1, undefined, categories)).toEqual([]);
 });

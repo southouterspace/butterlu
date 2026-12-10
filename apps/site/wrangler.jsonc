@@ -35,7 +35,7 @@
       "name": "butterlu-site",
       // No orders database in production yet: /admin stays a 404 there.
       "d1_databases": [],
-      "vars": { "RECOVERY_EMAILS": "log", "CHECKOUT_EXPIRES_HOURS": "2", "CHECKOUT_PROMO_CODES": "false" }
+      "vars": { "RECOVERY_EMAILS": "log", "CHECKOUT_EXPIRES_HOURS": "2", "CHECKOUT_PROMO_CODES": "false", "BUTTERLU_ENV": "production" }
     }
   }
 }

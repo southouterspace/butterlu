@@ -8,3 +8,8 @@ test('the store admin wears the Shopify look exactly when its flag is on', async
   const html = readFileSync(new URL('../dist/admin/catalog.html', import.meta.url), 'utf8');
   expect(html.includes('data-admin-look="shopify"')).toBe(flag('admin-shopify-look'));
 });
+
+test('the store admin offers Patterns & colours exactly when its flag is on', async () => {
+  const html = readFileSync(new URL('../dist/admin/catalog.html', import.meta.url), 'utf8');
+  expect(/<html[^>]* data-pattern-variants[\s>=]/.test(html)).toBe(flag('pattern-variants'));
+});

@@ -12,7 +12,7 @@
 //
 // Plain DOM, no framework: every value from the server goes in with textContent or
 // an attribute, never as HTML.
-import { createElement, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, CircleHelp, ExternalLink, FileText, Folder, Image as ImageIcon, Inbox, Info, Menu, RectangleHorizontal, RectangleVertical, Search, Tags, TriangleAlert, Upload, X } from 'lucide';
+import { createElement, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, CircleAlert, CircleCheck, CircleHelp, ExternalLink, FileText, Folder, Image as ImageIcon, Inbox, Info, Menu, Palette, Plus, RectangleHorizontal, RectangleVertical, Search, Tags, TriangleAlert, Upload, X } from 'lucide';
 import '@ui-sdk/web/alert-dialog';
 import '@ui-sdk/web/checkbox';
 import '@ui-sdk/web/field';
@@ -25,7 +25,7 @@ import '@ui-sdk/web/slider';
 import '@ui-sdk/web/textarea';
 import '@ui-sdk/web/toast';
 import { createConfirm, createOverlays, createToaster, type ConfirmOptions, type UiAlertDialogElement, type UiCheckboxElement, type UiCheckboxGroupElement, type UiFieldElement, type UiInputElement, type UiRadioGroupElement, type UiSliderElement } from '@ui-sdk/web';
-import { BACKGROUND_SCALE, SHAPES, SHAPE_IDS, SIDES, backgroundRect, backgroundSlack, type BackgroundFit, type FrameSpec, type Side } from '@butterlu/frame';
+import { BACKGROUND_SCALE, SHAPES, SHAPE_IDS, SIDES, backgroundRect, backgroundSlack, type BackgroundFit, type FrameSpec, type HexColor, type Side, type SideText } from '@butterlu/frame';
 import { SEO_LABELS, SEO_LIMITS, TITLE_SUFFIX, checkTemplate, slugify, toLabel, type SeoKey } from '../catalog/check';
 import type { CatalogDoc, CategoryDoc, SeoField, TemplateDoc } from '../catalog/doc';
 import {
@@ -52,6 +52,7 @@ import {
   type ValuePropIcon,
   type ValuePropsSection,
 } from '../catalog/pages';
+import { MAX_SHEET_BYTES, colourLabel, slugifyKey, type ColourDoc, type PatternDoc, type PatternsDoc } from '../catalog/patterns';
 import { backgroundAttrs, backgroundUrl, fontCss, frameSvg } from '../lib/frame-svg';
 import { fontsReady, placementsInBrowser } from '../scripts/measure';
 
@@ -112,6 +113,8 @@ const root = document.getElementById('admin')!;
 const SHOPIFY_LOOK = document.documentElement.dataset.adminLook === 'shopify';
 const FADE_X = SHOPIFY_LOOK ? ' scroll-fade-x' : '';
 const FADE_Y = SHOPIFY_LOOK ? ' scroll-fade-y' : '';
+// The frame as one product with pattern and colour options (flag "pattern-variants").
+const PATTERNS_ON = document.documentElement.dataset.patternVariants !== undefined;
 
 // ---------- small DOM helpers ----------
 
@@ -161,6 +164,8 @@ const ICONS = {
   tick: Check,
   upright: RectangleVertical,
   sideways: RectangleHorizontal,
+  patterns: Palette,
+  plus: Plus,
 } as const;
 type IconName = keyof typeof ICONS;
 /** Stroke width is set in admin.css in rendered pixels, so it tracks the weight of the text beside it. */
@@ -2036,7 +2041,7 @@ function pageEditor(key: string): HTMLElement {
       await api(`/pages/${page.key}`, { method: 'PUT', body: JSON.stringify(page) });
       await reload();
       markClean();
-      toast('Saved. It goes on the site with the next publish.');
+      toast('Saved as a draft. Publishing patterns to the store comes in a later step.');
       rerender();
       return true;
     } catch (e) {
@@ -2139,9 +2144,9 @@ function questionsEditor(): HTMLElement {
 const when = (iso: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 
 function changes(): HTMLElement {
-  const KIND: Record<string, string> = { template: 'Design', category: 'Category', page: 'Page', questions: 'Questions', taxonomy: 'Shop by' };
+  const KIND: Record<string, string> = { template: 'Design', category: 'Category', page: 'Page', questions: 'Questions', taxonomy: 'Shop by', patterns: 'Patterns' };
   const link = (c: CatalogResponse['changes'][number]) =>
-    c.kind === 'template' ? `#/designs/${c.id}` : c.kind === 'category' ? `#/categories/${c.id}` : c.kind === 'page' ? `#/pages/${c.id}` : c.kind === 'questions' ? '#/questions' : '#/shop-by';
+    c.kind === 'template' ? `#/designs/${c.id}` : c.kind === 'category' ? `#/categories/${c.id}` : c.kind === 'page' ? `#/pages/${c.id}` : c.kind === 'questions' ? '#/questions' : c.kind === 'patterns' ? '#/patterns' : '#/shop-by';
   return h(
     'div',
     { class: 'page' },
@@ -2179,6 +2184,418 @@ function changes(): HTMLElement {
       ),
     ),
   );
+}
+
+// ---------- patterns & colours ----------
+//
+// The frame is one product: a shape, a pattern and a colour of that pattern (Justin,
+// 2026-12-10), edited like Shopify's options and variants. The option bar names the shapes
+// and the patterns; below it the colours, grouped by pattern, sit at the left with checkboxes
+// for bulk edits, and the open colour's details at the right. Each colour has its own print
+// sheet, because colours of one pattern don't share geometry.
+
+interface PatternsResponse {
+  doc: PatternsDoc;
+  draft: boolean;
+  errors: string[];
+  uploads: boolean;
+  sheet: { width: number; height: number };
+}
+let patterns: PatternsResponse | null = null;
+/** What the page shows, kept across saves: the open colour, the pattern filter, the search and the ticked colours. */
+const pv = { open: '', only: '', query: '', picked: new Set<string>(), adding: '' };
+
+function loadPatternsPage(): HTMLElement {
+  api<PatternsResponse>('/patterns').then(
+    (r) => {
+      patterns = r;
+      if (location.hash === '#/patterns') rerender();
+    },
+    (e) => toast(`Patterns couldn’t load: ${(e as Error).message}`, 'bad'),
+  );
+  return h('div', { class: 'page' }, pageHeader('Patterns & colours'), h('p', { class: 'loading', role: 'status' }, 'Loading patterns…'));
+}
+
+const sheetUrl = (c: ColourDoc) => (c.file ? `/api/admin/pattern-files/${c.file}` : backgroundUrl(c.id, 'card'));
+const isBuiltIn = (c: ColourDoc) => data.backgrounds.some((b) => b.id === c.id);
+
+/** The size of an image file, read in the browser before it's sent. */
+function fileSize(file: File): Promise<{ width: number; height: number }> {
+  return createImageBitmap(file, { imageOrientation: 'none' }).then((b) => {
+    const size = { width: b.width, height: b.height };
+    b.close();
+    return size;
+  });
+}
+
+function patternsPage(): HTMLElement {
+  if (!patterns) return loadPatternsPage();
+  const loaded = patterns;
+  const doc: PatternsDoc = structuredClone(loaded.doc);
+  const errorSlot = h('div', {});
+  const all = () => doc.patterns.flatMap((p) => p.colours.map((c) => ({ p, c })));
+  const find = (cid: string) => all().find((x) => x.c.id === cid);
+  if (!find(pv.open)) pv.open = all()[0]?.c.id ?? '';
+  for (const cid of [...pv.picked]) if (!find(cid)) pv.picked.delete(cid);
+  if (pv.only && !doc.patterns.some((p) => p.key === pv.only)) pv.only = '';
+
+  const optionsBox = h('div', {});
+  const bulkBox = h('div', {});
+  const listBox = h('div', { class: `pv-list${FADE_Y}` });
+  const detailBox = h('div', { class: 'stack' });
+  const search = input(pv.query, { type: 'search', placeholder: 'Search colours', 'aria-label': 'Search colours', autocomplete: 'off' });
+  search.addEventListener('input', () => {
+    pv.query = search.value;
+    paintList();
+  });
+
+  const shown = () => {
+    const q = pv.query.trim().toLowerCase();
+    return all().filter(({ p, c }) => (!pv.only || p.key === pv.only) && (!q || colourLabel(p, c).toLowerCase().includes(q)));
+  };
+  const open = (cid: string) => {
+    pv.open = cid;
+    paintList();
+    paintDetail();
+  };
+  const uniqueId = (base: string) => {
+    let n = 1;
+    let cid = base || 'colour';
+    while (find(cid)) cid = `${base}-${++n}`;
+    return cid;
+  };
+
+  // The option bar: Shape and Pattern with their values. The patterns filter the list below.
+  function paintOptions() {
+    const patternAdder =
+      pv.adding === '+pattern'
+        ? adder('pv-new-pattern', 'New pattern', 'Add pattern', 'Like Polka Dots', (name) => {
+            const key = slugifyKey(name);
+            if (!key) return 'Use letters or numbers.';
+            if (doc.patterns.some((p) => p.key === key || p.name.toLowerCase() === name.toLowerCase())) return `There’s already a pattern called ${name}.`;
+            // New patterns go before Solid, which stays last.
+            const at = doc.patterns.findIndex((p) => p.key === 'solid');
+            doc.patterns.splice(at < 0 ? doc.patterns.length : at, 0, { key, name, colours: [] });
+            pv.only = key;
+            pv.adding = key;
+            paintOptions();
+            paintList();
+            document.getElementById('pv-new-colour')?.focus();
+            return null;
+          })
+        : null;
+    const filter = statusFilter('Show the colours of', [['', 'All'], ...doc.patterns.map((p) => [p.key, p.name])], pv.only, (v) => {
+      pv.only = v;
+      paintList();
+    });
+    filter.setCounts((v) => (v ? doc.patterns.find((p) => p.key === v)?.colours.length ?? 0 : all().length));
+    optionsBox.replaceChildren(
+      card(
+        'Options',
+        h(
+          'dl',
+          { class: 'pv-options' },
+          h('dt', {}, 'Shape'),
+          h('dd', {}, ...SHAPE_IDS.map((s) => h('span', { class: 'pv-pill' }, SHAPE_LABEL[s] ?? s)), h('span', { class: 'hint' }, 'Every pattern and colour comes in both shapes.')),
+          h('dt', {}, 'Pattern'),
+          h(
+            'dd',
+            {},
+            filter.el,
+            btn(h('span', { class: 'btn-inner' }, icon('plus'), 'Add pattern'), () => {
+              pv.adding = pv.adding === '+pattern' ? '' : '+pattern';
+              paintOptions();
+              document.getElementById(pv.adding ? 'pv-new-pattern' : 'pv-add-pattern')?.focus();
+            }, { id: 'pv-add-pattern', 'aria-expanded': String(pv.adding === '+pattern') }),
+          ),
+        ),
+        patternAdder,
+      ),
+    );
+  }
+
+  // The bulk bar, while colours are ticked: show, hide, or set the words' colour on all of them.
+  function paintBulk() {
+    const n = pv.picked.size;
+    if (!n) return bulkBox.replaceChildren();
+    const each = (fn: (c: ColourDoc) => void, msg: string) => {
+      for (const cid of pv.picked) {
+        const x = find(cid);
+        if (x) fn(x.c);
+      }
+      say(msg);
+      paintList();
+      paintDetail();
+      paintSaveBar();
+    };
+    const colour = select([{ value: '', label: 'Words print in…' }, ...data.textColors.map((t) => ({ value: t.hex, label: t.name, swatch: t.hex }))], '', { 'aria-label': 'Set the words colour of the ticked colours' });
+    colour.addEventListener('change', () => {
+      if (colour.value) each((c) => (c.textColor = colour.value), `Words colour set on ${n} colours.`);
+    });
+    bulkBox.replaceChildren(
+      h(
+        'div',
+        { class: 'pv-bulk', role: 'region', 'aria-label': 'Bulk edit' },
+        h('strong', {}, `${n} selected`),
+        btn('Show in store', () => each((c) => (c.inStore = true), `${n} colours show in the store.`)),
+        btn('Hide from store', () => each((c) => (c.inStore = false), `${n} colours are hidden from the store.`)),
+        colour,
+        btn('Clear', () => (pv.picked.clear(), paintList(), paintBulk()), { class: 'btn plain' }),
+      ),
+    );
+  }
+
+  function paintList() {
+    // Repainting replaces the rows, so focus goes back to the control with the same key.
+    const key = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-key]')?.dataset.key;
+    paintRows();
+    if (key) listBox.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus();
+  }
+  function paintRows() {
+    const rows = shown();
+    const allPicked = rows.length > 0 && rows.every(({ c }) => pv.picked.has(c.id));
+    const head = h(
+      'div',
+      { class: 'pv-list-head', 'data-key': 'all' },
+      checkbox(`Select all ${rows.length} colour${rows.length === 1 ? '' : 's'}`, allPicked, (on) => {
+        for (const { c } of rows) on ? pv.picked.add(c.id) : pv.picked.delete(c.id);
+        paintList();
+      }),
+    );
+    const groups = doc.patterns
+      .filter((p) => (!pv.only || p.key === pv.only) && (rows.some((r) => r.p === p) || (!pv.query && (p.colours.length === 0 || pv.adding === p.key))))
+      .map((p) => {
+        const gid = id('pv-group');
+        const colourAdder =
+          pv.adding === p.key
+            ? adder('pv-new-colour', `New ${p.name} colour`, 'Add colour', 'Like Mint', (name) => {
+                if (p.colours.some((c) => c.name.toLowerCase() === name.toLowerCase())) return `${p.name} already has ${name}.`;
+                const cid = uniqueId(slugifyKey(p.key === 'solid' ? name : `${name} ${p.key}`));
+                p.colours.push({ id: cid, name, file: null, textColor: data.textColors[0]!.hex, inStore: true, etsyChart: null });
+                pv.adding = '';
+                pv.open = cid;
+                paintOptions();
+                paintList();
+                paintDetail();
+                document.getElementById('pv-file')?.focus();
+                return null;
+              })
+            : null;
+        return h(
+          'section',
+          { class: 'pv-group', 'aria-labelledby': gid },
+          h(
+            'div',
+            { class: 'pv-group-head' },
+            h('h3', { id: gid }, p.name, h('span', { class: 'muted' }, ` ${p.colours.length}`)),
+            btn(h('span', { class: 'btn-inner' }, icon('plus'), `Add a ${p.name.toLowerCase()} colour`), () => {
+              pv.adding = pv.adding === p.key ? '' : p.key;
+              paintList();
+              document.getElementById('pv-new-colour')?.focus();
+            }, { class: 'btn plain', 'data-key': `add:${p.key}`, 'aria-expanded': String(pv.adding === p.key) }),
+          ),
+          colourAdder,
+          h(
+            'ul',
+            { class: 'pv-rows' },
+            ...rows
+              .filter((r) => r.p === p)
+              .map(({ c }) => {
+                const label = colourLabel(p, c);
+                const tick = h('ui-checkbox', { 'aria-label': `Select ${label}`, 'data-key': `tick:${c.id}`, 'default-checked': pv.picked.has(c.id) }, h('ui-checkbox-indicator', {}, icon('tick'))) as UiCheckboxElement;
+                tick.addEventListener('change', () => {
+                  tick.checked ? pv.picked.add(c.id) : pv.picked.delete(c.id);
+                  paintBulk();
+                  paintList();
+                });
+                const missing = c.file === null && !isBuiltIn(c);
+                return h(
+                  'li',
+                  { class: 'pv-row', 'data-open': pv.open === c.id ? '' : undefined },
+                  tick,
+                  h(
+                    'button',
+                    { type: 'button', class: 'pv-open', 'data-key': `open:${c.id}`, 'aria-current': pv.open === c.id ? 'true' : undefined, onclick: () => open(c.id) },
+                    missing ? h('span', { class: 'pv-sheet empty', 'aria-hidden': 'true' }, icon('designs')) : h('img', { class: 'pv-sheet', src: sheetUrl(c), alt: '', loading: 'lazy', width: 40, height: 52 }),
+                    h('span', { class: 'pv-name' }, label, h('span', { class: 'cell-sub' }, c.etsyChart ? `Etsy chart #${c.etsyChart}` : 'No Etsy chart number')),
+                    missing ? badge('Needs file', 'critical') : !c.inStore ? badge('Hidden') : null,
+                  ),
+                );
+              }),
+          ),
+        );
+      });
+    listBox.replaceChildren(head, ...(groups.length ? groups : [h('p', { class: 'muted pv-none' }, 'No colours match.')]));
+    paintBulk();
+  }
+
+  function paintDetail() {
+    const x = find(pv.open);
+    if (!x) return detailBox.replaceChildren(card(null, emptyState('patterns', 'No colour open', 'Pick a colour at the left, or add one to a pattern.')));
+    const { p, c } = x;
+    const label = colourLabel(p, c);
+
+    // The print sheet: upload or replace. The size is checked here and again by the server.
+    const fileInput = h('input', { type: 'file', id: 'pv-file', accept: 'image/png,image/jpeg', disabled: !loaded.uploads }) as HTMLInputElement;
+    const fileField = field(c.file || isBuiltIn(c) ? 'Replace the pattern file' : 'Upload the pattern file', fileInput, `PNG or JPEG, exactly ${loaded.sheet.width} × ${loaded.sheet.height} pixels.`);
+    const fileStatus = h('p', { class: 'hint', role: 'status' });
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      setFieldError(fileInput, null);
+      if (!file) return;
+      try {
+        if (file.size > MAX_SHEET_BYTES) throw new Error('That file is over 25 MB.');
+        const size = await fileSize(file).catch(() => {
+          throw new Error('That file isn’t an image this browser can read.');
+        });
+        if (size.width !== loaded.sheet.width || size.height !== loaded.sheet.height)
+          throw new Error(`That file is ${size.width} × ${size.height} pixels. Pattern files are ${loaded.sheet.width} × ${loaded.sheet.height}.`);
+        fileStatus.textContent = 'Uploading…';
+        const res = await fetch(`/api/admin/pattern-files/${encodeURIComponent(c.id)}`, { method: 'POST', body: file, headers: { 'content-type': file.type }, credentials: 'same-origin' });
+        if (res.status === 401 && data.setup.signIn === 'workos') {
+          editor = null;
+          location.reload();
+        }
+        const body = (await res.json().catch(() => ({}))) as { file?: string; error?: string };
+        if (!res.ok || !body.file) throw new Error(body.error ?? `Error ${res.status}`);
+        c.file = body.file;
+        fileStatus.textContent = '';
+        toast(`${label}: file uploaded. Save to keep it.`);
+        paintList();
+        paintDetail();
+        paintSaveBar();
+      } catch (e) {
+        fileStatus.textContent = '';
+        fileInput.value = '';
+        setFieldError(fileInput, (e as Error).message);
+      }
+    });
+    const missing = c.file === null && !isBuiltIn(c);
+    const fileCard = card(
+      'Pattern file',
+      h(
+        'div',
+        { class: 'pv-file' },
+        missing ? h('div', { class: 'pv-sheet big empty' }, icon('designs'), h('span', {}, 'No file yet')) : h('img', { class: 'pv-sheet big', src: sheetUrl(c), alt: `${label} print sheet` }),
+        h('div', { class: 'stack' }, h('p', { class: 'muted' }, c.file ? 'Uploaded in the admin.' : missing ? 'This colour can’t be saved until its file is here.' : 'The sheet the site has today.'), fileField, fileStatus),
+      ),
+      loaded.uploads ? null : banner('info', null, h('p', {}, 'File uploads switch on once pattern storage is set up on this site.')),
+    );
+
+    const name = labelInput(c.name, { maxlength: 40, autocomplete: 'off' }, (v) => {
+      c.name = v;
+      paintList();
+      heading.textContent = colourLabel(p, c);
+    });
+    const textOptions = [...data.textColors.map((t) => ({ value: t.hex, label: t.name, swatch: t.hex }))];
+    if (!textOptions.some((o) => o.value === c.textColor)) textOptions.push({ value: c.textColor, label: c.textColor, swatch: c.textColor });
+    const words = select(textOptions, c.textColor, {
+      onchange: () => {
+        c.textColor = words.value;
+        paintPreview();
+      },
+    });
+    const chart = input(c.etsyChart ? String(c.etsyChart) : '', { inputmode: 'numeric', maxlength: 2, autocomplete: 'off', class: 'narrow' });
+    chart.addEventListener('input', () => {
+      const n = Number(chart.value.trim());
+      c.etsyChart = chart.value.trim() && Number.isInteger(n) ? n : null;
+      paintList();
+    });
+    const heading = h('h2', { class: 'card-title' }, label);
+    const removable = !isBuiltIn(c);
+    const colourCard = h(
+      'section',
+      { class: 'card' },
+      heading,
+      field('Colour name', name, p.key === 'solid' ? 'The store shows this name.' : `The store shows it as “${label}”.`),
+      field('Words print in', words, 'The colour of the words on this sheet, unless a design picks another.'),
+      checkbox('Shows in the store', c.inStore, (on) => {
+        c.inStore = on;
+        paintList();
+      }),
+      field('Etsy chart number', chart, 'So Etsy orders that name a chart number print on this sheet. Leave empty if it has none.'),
+      removable
+        ? h(
+            'div',
+            { class: 'row end' },
+            btn('Remove colour', async () => {
+              if (!(await ask({ title: `Remove ${label}?`, body: 'It comes off the list when you save. Its uploaded file stays in storage.', confirm: 'Remove colour', cancel: 'Keep it' }))) return;
+              p.colours = p.colours.filter((x) => x.id !== c.id);
+              pv.picked.delete(c.id);
+              pv.open = all()[0]?.c.id ?? '';
+              paintOptions();
+              paintList();
+              paintDetail();
+              paintSaveBar();
+            }, { class: 'btn critical' }),
+          )
+        : null,
+    );
+
+    const previewBox = h('div', { class: 'pv-previews' });
+    function paintPreview() {
+      if (!isBuiltIn(c)) return previewBox.replaceChildren(h('p', { class: 'hint' }, 'Frame previews show once this sheet is on the site.'));
+      const sideText: SideText = { text: 'Your words here', fontId: data.fonts[0]!.id, color: c.textColor as HexColor };
+      previewBox.replaceChildren(
+        ...SHAPE_IDS.map((shape) =>
+          h('figure', {}, preview({ shape, backgroundId: c.id as FrameSpec['backgroundId'], sides: { top: sideText } }, `${label}, ${SHAPE_LABEL[shape] ?? shape}`), h('figcaption', { class: 'hint' }, SHAPE_LABEL[shape] ?? shape)),
+        ),
+      );
+    }
+    paintPreview();
+    detailBox.replaceChildren(fileCard, colourCard, card('On both shapes', previewBox));
+  }
+
+  async function doSave(): Promise<boolean> {
+    errorSlot.replaceChildren();
+    try {
+      const r = await api<{ doc: PatternsDoc }>('/patterns', { method: 'PUT', body: JSON.stringify(doc) });
+      patterns = { ...loaded, doc: r.doc, draft: true, errors: [] };
+      await reload();
+      editor = null;
+      toast('Saved. It goes on the site with the next publish.');
+      rerender();
+      return true;
+    } catch (e) {
+      showSaveError(errorSlot, e);
+      return false;
+    }
+  }
+
+  const undo = loaded.draft
+    ? btn('Undo my edits', async () => {
+        if (!(await ask({ title: 'Undo your edits?', body: UNDO_BODY, confirm: 'Undo edits', cancel: 'Keep edits' }))) return;
+        try {
+          await api('/drafts/patterns/all', { method: 'DELETE' });
+          await reload();
+        } catch (e) {
+          return toast((e as Error).message, 'bad');
+        }
+        editor = null;
+        patterns = null;
+        toast('Your edits are undone.');
+        rerender();
+      })
+    : null;
+
+  paintOptions();
+  paintList();
+  paintDetail();
+  const view = h(
+    'div',
+    { class: 'page wide' },
+    pageHeader('Patterns & colours', { badges: [loaded.draft ? badge('Edited', 'attention') : null], actions: [undo] }),
+    h(
+      'div',
+      { class: 'stack' },
+      errorSlot,
+      loaded.errors.length ? banner('critical', 'Fix these before a publish', h('ul', {}, ...loaded.errors.map((e) => h('li', {}, e)))) : null,
+      optionsBox,
+      h('div', { class: 'pv-split' }, h('section', { class: 'card flush pv-colours', 'aria-label': 'Colours' }, h('div', { class: 'pv-tools' }, search), bulkBox, listBox), detailBox),
+    ),
+  );
+  track(view, { snapshot: () => JSON.stringify(doc), save: doSave });
+  return view;
 }
 
 // ---------- orders ----------
@@ -2405,7 +2822,7 @@ function sidenav(route: string): HTMLElement {
     const current = route === path || route.startsWith(`${path}/`);
     return h('li', {}, h('a', { class: 'nav-link', href, 'aria-current': current ? 'page' : undefined }, icon(iconName), h('span', {}, label), extra));
   };
-  const group = (heading: string | null, ...items: HTMLElement[]) => {
+  const group = (heading: string | null, ...items: (HTMLElement | null)[]) => {
     const hid = heading ? id('nav') : undefined;
     return [heading ? h('p', { class: 'nav-heading', id: hid }, heading) : null, h('ul', { 'aria-labelledby': hid }, ...items)];
   };
@@ -2413,7 +2830,13 @@ function sidenav(route: string): HTMLElement {
   return h(
     'nav',
     { class: 'sidenav', id: 'sidenav', 'aria-label': 'Admin' },
-    ...group(null, item('#/designs', 'Designs', 'designs'), item('#/categories', 'Categories', 'categories'), item('#/shop-by', 'Shop by', 'shopby')),
+    ...group(
+      null,
+      item('#/designs', 'Designs', 'designs'),
+      PATTERNS_ON ? item('#/patterns', 'Patterns & colours', 'patterns') : null,
+      item('#/categories', 'Categories', 'categories'),
+      item('#/shop-by', 'Shop by', 'shopby'),
+    ),
     ...group('Content', item('#/pages', 'Pages', 'pages'), item('#/questions', 'Questions', 'questions')),
     ...group('Sales', item('#/orders', 'Orders', 'orders')),
     ...group(
@@ -2440,6 +2863,7 @@ function render() {
   else if (route === '/changes') view = changes();
   else if ((m = /^\/orders\/(cs_[A-Za-z0-9_]{1,200})$/.exec(route))) view = orderDetail(m[1]!);
   else if (route === '/orders') view = orderList();
+  else if (route === '/patterns' && PATTERNS_ON) view = patternsPage();
   else view = templateList();
   const main = h('main', { id: 'main', class: 'main', tabindex: '-1' }, view);
   const skip = h('a', { class: 'skip', href: '#main' }, 'Skip to content');

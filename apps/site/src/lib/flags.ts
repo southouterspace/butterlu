@@ -19,6 +19,9 @@ export const FLAGS = {
   /** The store admin in the Shopify admin look (taste/shopify-admin): black shell, one white
    * sheet, 13px type, pill controls. Justin, 2026-12-10. */
   'admin-shopify-look': ['local', 'preview', 'stage'],
+  /** Store admin: Patterns & colours, the frame as one product with shape, pattern and colour
+   * options (src/catalog/patterns.ts). Justin, 2026-12-10. */
+  'pattern-variants': ['local', 'preview', 'stage'],
 } as const satisfies Record<string, readonly Env[]>;
 export type Flag = keyof typeof FLAGS;
 

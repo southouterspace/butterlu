@@ -20,6 +20,8 @@ import {
 } from '../src/catalog/doc';
 import { PAGE_KEYS, checkPage, checkQuestions, pageFrom, questionsFrom, type PageDoc, type QuestionDoc } from '../src/catalog/pages';
 import { isIllustration } from '../src/catalog/illustrations';
+import { FILE_KEY, MAX_SHEET_BYTES, SHEET, checkPatterns, imageSize, livePatterns, patternsFrom, type PatternsDoc } from '../src/catalog/patterns';
+import { flag, type Env as FlagEnv } from '../src/lib/flags';
 import { signInMode } from './admin-auth';
 import type { Env } from './env';
 import { draftSeo, seoReady } from './seo-draft';
@@ -46,7 +48,7 @@ export function ensureSchema(db: D1Database): Promise<unknown> {
   return p;
 }
 
-type Kind = 'template' | 'category' | 'taxonomy' | 'page' | 'questions';
+type Kind = 'template' | 'category' | 'taxonomy' | 'page' | 'questions' | 'patterns';
 interface DraftRow {
   kind: Kind;
   id: string;
@@ -126,6 +128,9 @@ export function mergeDrafts(live: CatalogDoc, rows: DraftRow[]): { doc: CatalogD
     } else if (row.kind === 'questions' && row.id === 'all') {
       doc.questions = data as QuestionDoc[];
       changes.push({ kind: 'questions', id: 'all', name: 'Questions', isNew: false, stale: stale(row, live.questions), at, by });
+    } else if (row.kind === 'patterns' && row.id === 'all') {
+      // The list itself is read by loadPatterns; the merged catalog doesn't carry it yet.
+      changes.push({ kind: 'patterns', id: 'all', name: 'Patterns & colours', isNew: false, stale: stale(row, livePatterns()), at, by });
     }
   }
   // A category lists every template filed under it: drop ones moved away, append new ones.
@@ -142,6 +147,19 @@ async function loadDoc(db: D1Database) {
   const { results } = await db.prepare('SELECT kind, id, data, base, updated_at, updated_by FROM catalog_drafts').all<DraftRow>();
   const live = liveCatalog();
   return { ...mergeDrafts(live, results), live };
+}
+
+/** The pattern list with its saved draft over it, if there is one. */
+async function loadPatterns(db: D1Database): Promise<{ doc: PatternsDoc; live: PatternsDoc; draft: boolean }> {
+  await ensureSchema(db);
+  const live = livePatterns();
+  const row = await db.prepare("SELECT data FROM catalog_drafts WHERE kind = 'patterns' AND id = 'all'").first<{ data: string }>();
+  if (!row) return { doc: live, live, draft: false };
+  try {
+    return { doc: patternsFrom(JSON.parse(row.data)), live, draft: true };
+  } catch {
+    return { doc: live, live, draft: false };
+  }
 }
 
 const json = (body: unknown, status = 200) =>
@@ -392,7 +410,53 @@ export async function handleCatalogAdmin(request: Request, env: Env, db: D1Datab
       return json({ ok: true, questions });
     }
 
-    m = /^\/drafts\/(template|category|taxonomy|page|questions)\/([a-z0-9-]{1,100})$/.exec(path);
+    // Patterns & colours answers only where its flag is on (BUTTERLU_ENV from wrangler.jsonc).
+    const flagEnv = (['preview', 'stage', 'production'].includes(env.BUTTERLU_ENV ?? '') ? env.BUTTERLU_ENV : 'local') as FlagEnv;
+    const patternsOn = flag('pattern-variants', flagEnv);
+    if (!patternsOn && (path === '/patterns' || path.startsWith('/pattern-files/') || path === '/drafts/patterns/all')) return fail(404, 'not found');
+
+    if (path === '/patterns' && method === 'GET') {
+      const { doc, draft } = await loadPatterns(db);
+      return json({ doc, draft, errors: checkPatterns(doc), uploads: !!env.PATTERN_FILES, sheet: SHEET });
+    }
+
+    if (path === '/patterns' && method === 'PUT') {
+      const { live } = await loadPatterns(db);
+      const doc = patternsFrom(await readJson(request));
+      const errors = checkPatterns(doc);
+      if (errors.length) return fail(422, 'Fix these first', errors);
+      await save(db, 'patterns', 'all', doc, live, by, now);
+      return json({ ok: true, doc });
+    }
+
+    // A colour's print sheet: the file's bytes, PNG or JPEG, exactly SHEET in size.
+    m = /^\/pattern-files\/([a-z0-9-]{1,80})$/.exec(path);
+    if (m && method === 'POST') {
+      const bucket = env.PATTERN_FILES;
+      if (!bucket) return fail(503, 'Pattern file storage isn’t set up on this site yet.');
+      const declared = Number(request.headers.get('content-length') ?? '0');
+      if (declared > MAX_SHEET_BYTES) return fail(413, 'That file is over 25 MB.');
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      if (bytes.byteLength > MAX_SHEET_BYTES) return fail(413, 'That file is over 25 MB.');
+      const size = imageSize(bytes);
+      if (!size) return fail(415, 'Send a PNG or JPEG file.');
+      if (size.width !== SHEET.width || size.height !== SHEET.height)
+        return fail(422, `The file is ${size.width} × ${size.height} pixels. Pattern files are ${SHEET.width} × ${SHEET.height}.`);
+      const key = `patterns/${m[1]}-${crypto.randomUUID().slice(0, 8)}.${size.type}`;
+      await bucket.put(key, bytes, { httpMetadata: { contentType: size.type === 'png' ? 'image/png' : 'image/jpeg' }, customMetadata: { by, at: now } });
+      return json({ ok: true, file: key, width: size.width, height: size.height });
+    }
+
+    m = /^\/pattern-files\/(patterns\/[a-z0-9-]{1,90}\.(?:png|jpg))$/.exec(path);
+    if (m && method === 'GET' && FILE_KEY.test(m[1]!)) {
+      const obj = await env.PATTERN_FILES?.get(m[1]!);
+      if (!obj) return fail(404, 'no such file');
+      return new Response(obj.body, {
+        headers: { 'content-type': obj.httpMetadata?.contentType ?? 'application/octet-stream', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline', 'cache-control': 'private, max-age=31536000, immutable', 'x-robots-tag': 'noindex' },
+      });
+    }
+
+    m = /^\/drafts\/(template|category|taxonomy|page|questions|patterns)\/([a-z0-9-]{1,100})$/.exec(path);
     if (m && method === 'DELETE') {
       await ensureSchema(db);
       await db.batch([

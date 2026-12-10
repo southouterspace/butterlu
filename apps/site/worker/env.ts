@@ -32,6 +32,10 @@ export interface Env {
   ANTHROPIC_API_KEY?: string;
   /** Model for SEO drafts. Default claude-opus-5-5. */
   SEO_MODEL?: string;
+  /** Which environment this Worker is (wrangler.jsonc vars), for feature flags at run time. Unset reads as local. */
+  BUTTERLU_ENV?: string;
+  /** Uploaded pattern print sheets (src/catalog/patterns.ts), an R2 bucket. Without it uploads say storage isn't set up. */
+  PATTERN_FILES?: R2Bucket;
   /** Fine-grained GitHub token (Contents read and write on this repo) for Publish. Not used until the catalog handover. */
   GITHUB_CATALOG_TOKEN?: string;
 }

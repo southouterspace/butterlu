@@ -12,7 +12,7 @@ import { PHOTO_FILES } from '../../catalog/media';
 const look = flag('admin-shopify-look') ? 'shopify' : undefined;
 ---
 <!doctype html>
-<html lang="en" data-admin-look={look}>
+<html lang="en" data-admin-look={look} data-pattern-variants={flag('pattern-variants') ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

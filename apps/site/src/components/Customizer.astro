@@ -18,6 +18,7 @@ import { placementsAtBuild } from '../lib/layout-build';
 import Icon from './ui/Icon.astro';
 import ProductDetails from './ProductDetails.astro';
 import { buttonVariants, cn, inputClass, nativeSelectClass, productSplitClass } from './ui/variants';
+import { flag } from '../lib/flags';
 
 interface Props {
   product: Product;
@@ -39,6 +40,8 @@ const config = { handle: product.handle, preset };
 const price = formatPrice(product.priceCents);
 // Wording ideas load into the text fields with one tap; the frame stays the same product.
 const ideas: Idea[] = productIdeas(product.handle);
+// The paper look offers the ideas as one dropdown instead of a strip of drawings (Justin, 2026-12-10).
+const paper = flag('paper-look');
 const ideaLabel = (i: Idea) => SIDES.flatMap((s) => (i[s] ? [i[s]] : [])).join(' · ');
 // Each idea drawn as a small frame in the preset's shape, background and fonts, the way
 // the script would set it, so the shopper sees where the words go before trying one.
@@ -70,26 +73,38 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
     </div>
 
     <fieldset class="min-w-0">
-      <legend class={legend}>Your Words</legend>
+      <legend class={paper ? 'sr-only' : legend}>Your Words</legend>
       {/* Shown from the first paint so the fields below never jump down when the script
           loads. Without script the buttons do nothing, so Layout hides them in noscript. */}
       {ideas.length > 0 && (
         <div class="mb-4" data-ideas>
-          <p class="mb-2 text-sm font-medium" id="ideas-label">Wording Ideas</p>
-          <ul class="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-2 md:mx-0 md:scroll-px-0 md:px-0" aria-labelledby="ideas-label">
-            {ideas.map((idea, i) => {
-              const art = ideaSvg(idea, i);
-              return (
-                <li class="shrink-0 snap-start">
-                  {art ? (
-                    <button type="button" class="idea block w-28 rounded-2xl bg-muted p-1.5 ring-1 ring-foreground/10 transition-[box-shadow,scale] duration-150 ease-out outline-none select-none hover:ring-foreground/30 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring sm:w-32" aria-label={ideaLabel(idea)} data-idea={JSON.stringify(idea)} set:html={art} />
-                  ) : (
-                    <button type="button" class={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-auto min-h-9 max-w-56 py-1.5 text-left whitespace-normal')} data-idea={JSON.stringify(idea)}>{ideaLabel(idea)}</button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          {paper ? (
+            <>
+              <label class="mb-2 block text-sm font-medium" for="idea-select">Wording Ideas</label>
+              <select id="idea-select" class={nativeSelectClass} data-idea-select>
+                <option value="">Choose a wording idea</option>
+                {ideas.map((idea) => <option value={JSON.stringify(idea)}>{ideaLabel(idea)}</option>)}
+              </select>
+            </>
+          ) : (
+            <>
+            <p class="mb-2 text-sm font-medium" id="ideas-label">Wording Ideas</p>
+            <ul class="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-2 md:mx-0 md:scroll-px-0 md:px-0" aria-labelledby="ideas-label">
+              {ideas.map((idea, i) => {
+                const art = ideaSvg(idea, i);
+                return (
+                  <li class="shrink-0 snap-start">
+                    {art ? (
+                      <button type="button" class="idea block w-28 rounded-2xl bg-muted p-1.5 ring-1 ring-foreground/10 transition-[box-shadow,scale] duration-150 ease-out outline-none select-none hover:ring-foreground/30 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring sm:w-32" aria-label={ideaLabel(idea)} data-idea={JSON.stringify(idea)} set:html={art} />
+                    ) : (
+                      <button type="button" class={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-auto min-h-9 max-w-56 py-1.5 text-left whitespace-normal')} data-idea={JSON.stringify(idea)}>{ideaLabel(idea)}</button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            </>
+          )}
           <button type="button" class={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'mt-1 px-0')} data-idea-undo hidden>Undo, Bring My Words Back</button>
         </div>
       )}
@@ -103,7 +118,18 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
               <label for={`text-${side}`} class="text-sm font-medium">{SIDE_LABEL[side]}</label>
               {sideHelp[side] && <span class="text-sm text-muted-foreground"><span aria-hidden="true">· </span><span id={`help-${side}`}>{sideHelp[side]}</span></span>}
             </div>
-            <input id={`text-${side}`} name={`text-${side}`} type="text" maxlength={MAX_SIDE_CHARS} autocomplete="off" enterkeyhint="done" value={preset.sides[side]?.text ?? ''} aria-describedby={[sideHelp[side] ? `help-${side}` : '', `example-${side}`, `warn-${side}`].filter(Boolean).join(' ')} class={inputClass} />
+            {paper ? (
+              /* The paper look's input group: the reset sits inside the field and brings back
+                 the design's words for this side (Justin, 2026-12-10). Shown once they change. */
+              <div class="relative">
+                <input id={`text-${side}`} name={`text-${side}`} type="text" maxlength={MAX_SIDE_CHARS} autocomplete="off" enterkeyhint="done" value={preset.sides[side]?.text ?? ''} aria-describedby={[sideHelp[side] ? `help-${side}` : '', `example-${side}`, `warn-${side}`].filter(Boolean).join(' ')} class={cn(inputClass, 'pr-11')} />
+                <button type="button" class="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset" aria-label={`Reset the ${SIDE_LABEL[side]} Words to Our Design`} title="Reset to our design" data-side-reset={side} hidden>
+                  <Icon name="rotate-ccw" class="size-4" />
+                </button>
+              </div>
+            ) : (
+              <input id={`text-${side}`} name={`text-${side}`} type="text" maxlength={MAX_SIDE_CHARS} autocomplete="off" enterkeyhint="done" value={preset.sides[side]?.text ?? ''} aria-describedby={[sideHelp[side] ? `help-${side}` : '', `example-${side}`, `warn-${side}`].filter(Boolean).join(' ')} class={inputClass} />
+            )}
             <p class="text-sm font-medium text-foreground/80 empty:hidden" id={`example-${side}`} data-example={side}>{exampleNote(side)}</p>
             <p class="text-sm text-amber-800 empty:hidden" id={`warn-${side}`} data-warn={side}></p>
           </div>
@@ -174,7 +200,10 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
       </dialog>
     </fieldset>
 
-    <details class="group rounded-3xl bg-muted/60" data-more>
+    {/* The paper look drops Fonts & Color from the editor (Justin, 2026-12-10): every frame
+        prints in its design's fonts and colour. The fields stay, hidden, because they carry
+        those values into the design. */}
+    <details class="group rounded-3xl bg-muted/60" data-more hidden={paper}>
       <summary class="flex cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium">Fonts & Color</span>
@@ -201,9 +230,11 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
       </div>
     </details>
 
-    <button type="button" class={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'self-start px-0')} data-reset hidden>
-      <Icon name="rotate-ccw" class="size-3.5" />Start Over with Our Design
-    </button>
+    {!paper && (
+      <button type="button" class={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'self-start px-0')} data-reset hidden>
+        <Icon name="rotate-ccw" class="size-3.5" />Start Over with Our Design
+      </button>
+    )}
 
     <!-- Marks where the cart bar comes to rest, for the preview to be pushed away from it
          on phones. Zero height; its negative margin cancels the column gap it adds. -->

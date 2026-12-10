@@ -117,7 +117,7 @@ test('the home page opens with a hero image, its buttons, and three value props'
   await expect(screen.getByText('Added to your cart', { exact: true })).toBeVisible();
 });
 
-test('a category offers its designs, then a blank frame to create your own, and a wording idea fills the frame', async ({ app, screen }) => {
+test('a category offers its designs, then a blank frame to create your own, and a wording idea fills the frame', async ({ app, browser, screen }) => {
   await app.open('/collections/baby-frames');
   // Title, intro, filter row, then the grid: no heading between the filters and the designs.
   await expect(screen.getByRole('heading', 'Ready-made designs')).toHaveCount(0);
@@ -126,10 +126,22 @@ test('a category offers its designs, then a blank frame to create your own, and 
   await expect(screen.getByRole('link', 'Start Your Own Frame')).toBeVisible();
 
   await app.open(EDITOR);
-  await screen.getByRole('button', /Grandparents/).first().click();
-  await expect(screen.getByRole('status').getByText('Wording idea added. Edit any line to make it yours.')).toBeVisible();
+  if (PAPER) {
+    // The paper look offers the ideas as a dropdown, with no Your Words heading (Justin, 2026-12-10).
+    // Screen readers still hear the group's name; nobody sees it.
+    expect(await browser.evaluate(() => document.querySelector('[data-form] legend')!.classList.contains('sr-only'))).toBe(true);
+    const ideas = screen.getByRole('combobox', 'Wording Ideas');
+    const label = await browser.evaluate(() => document.querySelector<HTMLSelectElement>('[data-idea-select]')!.options[1]!.text);
+    await ideas.selectOption(label);
+    await expect(screen.getByRole('status').getByText('Wording idea added. Edit any line to make it yours.')).toBeVisible();
+    expect(await screen.getByRole('textbox', /^Top/).inputValue()).toBe(label.split(' · ')[0]);
+  } else {
+    await screen.getByRole('button', /Grandparents/).first().click();
+    await expect(screen.getByRole('status').getByText('Wording idea added. Edit any line to make it yours.')).toBeVisible();
+  }
   await screen.getByRole('button', 'Undo, Bring My Words Back').click();
   await expect(screen.getByRole('status').getByText('Your words are back.')).toBeVisible();
+  if (PAPER) expect(await browser.evaluate(() => document.querySelector<HTMLSelectElement>('[data-idea-select]')!.value)).toBe('');
 });
 
 test('shoppers can filter designs by who it is for and occasion', async ({ app, screen }) => {
@@ -233,11 +245,21 @@ test('the customizer previews new words and refuses a frame with none', async ({
   await expect(screen.getByRole('status').getByText('Add words to at least one side.')).toBeVisible();
   await expect(screen.getByRole('button', /^Add to Cart/)).toBeDisabled();
 
-  await screen.getByRole('button', 'Start Over with Our Design').click();
-  await expect(screen.getByRole('button', /^Add to Cart/)).toBeEnabled();
-  // Starting over folds the empty sides away again.
-  await expect(screen.getByRole('textbox', /^Right/)).toBeHidden();
-  await expect(screen.getByRole('button', 'Add Text to the Right Side')).toBeVisible();
+  if (PAPER) {
+    // The paper look resets one side from inside its field (Justin, 2026-12-10).
+    await expect(screen.getByRole('button', 'Start Over with Our Design')).toHaveCount(0);
+    await screen.getByRole('button', 'Reset the Top Words to Our Design').click();
+    await expect(top).not.toHaveValue('');
+    await expect(top).toBeFocused();
+    await expect(screen.getByRole('button', 'Reset the Top Words to Our Design')).toBeHidden();
+    await expect(screen.getByRole('button', /^Add to Cart/)).toBeEnabled();
+  } else {
+    await screen.getByRole('button', 'Start Over with Our Design').click();
+    await expect(screen.getByRole('button', /^Add to Cart/)).toBeEnabled();
+    // Starting over folds the empty sides away again.
+    await expect(screen.getByRole('textbox', /^Right/)).toBeHidden();
+    await expect(screen.getByRole('button', 'Add Text to the Right Side')).toBeVisible();
+  }
 });
 
 // Stage runs with or without Stripe test keys, so these read the switch first.
@@ -390,11 +412,17 @@ test('the editor marks example names until they are swapped, and keeps a draft',
   await expect(screen.getByText(/swap in yours/)).toBeHidden();
   await screen.getByRole('textbox', /^Top/).fill('Mimi’s Little Loves');
 
-  // Leaving and coming back finds the words where they were.
+  // Leaving and coming back finds the words where they were, without a word about it.
   await app.open('/products/mimi-picture-frame/personalize');
-  await expect(screen.getByRole('status').getByText('Your changes from last time are back.')).toBeVisible();
   await expect(screen.getByRole('textbox', /^Bottom/)).toHaveValue('Jo and Lee');
-  await screen.getByRole('button', 'Start Over with Our Design').click();
+  await expect(screen.getByText(/from last time/)).toHaveCount(0);
+  if (PAPER) {
+    // The top already holds the design's words, so only the bottom offers a reset.
+    await expect(screen.getByRole('button', 'Reset the Top Words to Our Design')).toBeHidden();
+    await screen.getByRole('button', 'Reset the Bottom Words to Our Design').click();
+  } else {
+    await screen.getByRole('button', 'Start Over with Our Design').click();
+  }
   await app.open('/products/mimi-picture-frame/personalize');
   await expect(screen.getByRole('textbox', /^Bottom/)).toHaveValue('Ava, Noah and Mia');
 });
@@ -511,9 +539,15 @@ test('on a phone, every choice in the editor is what the order prints', async ({
     await screen.getByRole('button', 'Done').click();
     await expect(screen.getByRole('dialog', 'Background')).toBeHidden();
 
-    await screen.getByText('Fonts & Color').click();
-    await screen.getByRole('combobox', 'Right Font').selectOption('Montserrat');
-    await screen.getByRole('combobox', 'Text Color').selectOption('Navy');
+    if (PAPER) {
+      // The paper look has no Fonts & Color: each side prints in the design's font, in the
+      // colour that suits the background (Justin, 2026-12-10).
+      await expect(screen.getByText('Fonts & Color')).toBeHidden();
+    } else {
+      await screen.getByText('Fonts & Color').click();
+      await screen.getByRole('combobox', 'Right Font').selectOption('Montserrat');
+      await screen.getByRole('combobox', 'Text Color').selectOption('Navy');
+    }
 
     await screen.getByRole('button', /^Add to Cart/).click();
     await screen.getByRole('link', 'View Cart & Check Out').click();
@@ -524,15 +558,15 @@ test('on a phone, every choice in the editor is what the order prints', async ({
 
     await screen.getByRole('button', 'Check Out').click();
     await expect(screen.getByText('Held by the test: nothing was charged.')).toBeVisible();
-    const navy = '#1f2f4d';
+    const color = PAPER ? {} : { color: '#1f2f4d' };
     const design = {
       shape: 'rounded-rectangle',
       backgroundId: 'blue-toile',
       sides: {
-        top: { text: 'Promoted to Nana & Pop', fontId: 'great-vibes', color: navy },
-        right: { text: 'Est. 2027', fontId: 'montserrat-semibold', color: navy },
-        bottom: { text: 'See You in June', fontId: 'montserrat-semibold', color: navy },
-        left: { text: 'Love You Already', fontId: 'playfair-display-bold', color: navy },
+        top: { text: 'Promoted to Nana & Pop', fontId: 'great-vibes', ...color },
+        right: { text: 'Est. 2027', fontId: PAPER ? 'playfair-display-bold' : 'montserrat-semibold', ...color },
+        bottom: { text: 'See You in June', fontId: 'montserrat-semibold', ...color },
+        left: { text: 'Love You Already', fontId: 'playfair-display-bold', ...color },
       },
     };
     expect(posted?.items).toEqual([{ handle: 'grandparent-pregnancy-announcement-frame', quantity: 1, design }]);

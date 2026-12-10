@@ -103,6 +103,11 @@ export function mountCustomizer(root: HTMLElement) {
     }
     const designed = snapshot() === original;
     if (resetButton) resetButton.hidden = designed;
+    // The paper look's per-side reset shows once that side's words differ from the design's.
+    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-side-reset]')) {
+      const side = b.dataset.sideReset as Side;
+      b.hidden = value(`text-${side}`) === (config.preset.sides[side]?.text ?? '');
+    }
     saveDraft(designed);
   }
 
@@ -194,9 +199,12 @@ export function mountCustomizer(root: HTMLElement) {
       return false;
     }
     // Only values the form offers today: a background or font may have been retired.
+    // Fonts and colour the shopper can't see (the paper look hides them) stay the design's.
+    const fixedLook = !!root.querySelector('[data-more][hidden]');
     for (const pair of draft.fields as unknown[]) {
       if (!Array.isArray(pair) || typeof pair[0] !== 'string' || typeof pair[1] !== 'string') continue;
       const [name, v] = pair as [string, string];
+      if (fixedLook && (name === 'color' || name.startsWith('font-'))) continue;
       const f = field(name);
       if (!f) continue;
       if (f instanceof RadioNodeList) {
@@ -259,7 +267,7 @@ export function mountCustomizer(root: HTMLElement) {
     }
     current = spec;
     addButton.disabled = false;
-    // A message that outlives redraws (added, draft restored) waits for the next edit.
+    // A message that outlives redraws (added to cart) waits for the next edit.
     if (!status.dataset.kind) status.textContent = '';
     const placements = placementsInBrowser(spec);
     wantedBackground = spec.backgroundId;
@@ -318,17 +326,35 @@ export function mountCustomizer(root: HTMLElement) {
   let customized = false;
   let clearIdeaUndo = () => {};
   form.addEventListener('input', (e) => {
+    // The wording-idea dropdown is not part of the design; its change handler fills the words.
+    if ((e.target as Element | null)?.matches('[data-idea-select]')) return;
     if (!customized) track('customize');
     customized = true;
     edited();
     render();
   });
   resetButton?.addEventListener('click', reset);
+  // One side back to the design's words; the rest of the frame stays as the shopper set it.
+  form.addEventListener('click', (e) => {
+    const b = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-side-reset]');
+    if (!b) return;
+    const side = b.dataset.sideReset as Side;
+    const input = field(`text-${side}`) as HTMLInputElement;
+    clearIdeaUndo();
+    input.value = config.preset.sides[side]?.text ?? '';
+    ours[side] = input.value;
+    edited();
+    render();
+    input.focus();
+    status.textContent = `${side[0]!.toUpperCase()}${side.slice(1)} words are back to our design.`;
+  });
 
   // A wording idea fills every side it names and clears the rest; fonts stay as chosen.
   // The words it replaced come back with Undo until the shopper types again.
   const ideasBox = root.querySelector<HTMLElement>('[data-ideas]');
   const undoIdea = root.querySelector<HTMLButtonElement>('[data-idea-undo]');
+  // The paper look offers the ideas as a dropdown; the classic look as a strip of drawings.
+  const ideaSelect = root.querySelector<HTMLSelectElement>('[data-idea-select]');
   let beforeIdea: Partial<Record<Side, string>> | null = null;
   let oursBeforeIdea: Partial<Record<Side, string>> = {};
   const setTexts = (texts: Partial<Record<Side, string>>) => {
@@ -338,15 +364,13 @@ export function mountCustomizer(root: HTMLElement) {
   clearIdeaUndo = () => {
     beforeIdea = null;
     if (undoIdea) undoIdea.hidden = true;
+    if (ideaSelect) ideaSelect.value = '';
   };
-  ideasBox?.addEventListener('click', (e) => {
-    const button = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-idea]');
-    if (!button) return;
+  const useIdea = (idea: Partial<Record<Side, string>>) => {
     if (!beforeIdea) {
       beforeIdea = Object.fromEntries(SIDES.map((side) => [side, value(`text-${side}`)]));
       oursBeforeIdea = { ...ours };
     }
-    const idea = JSON.parse(button.dataset.idea ?? '{}') as Partial<Record<Side, string>>;
     setTexts(idea);
     for (const side of SIDES) ours[side] = idea[side] ?? '';
     if (!customized) track('customize');
@@ -356,6 +380,13 @@ export function mountCustomizer(root: HTMLElement) {
     syncSides(true);
     if (undoIdea) undoIdea.hidden = false;
     status.textContent = 'Wording idea added. Edit any line to make it yours.';
+  };
+  ideasBox?.addEventListener('click', (e) => {
+    const button = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-idea]');
+    if (button) useIdea(JSON.parse(button.dataset.idea ?? '{}') as Partial<Record<Side, string>>);
+  });
+  ideaSelect?.addEventListener('change', () => {
+    if (ideaSelect.value) useIdea(JSON.parse(ideaSelect.value) as Partial<Record<Side, string>>);
   });
   undoIdea?.addEventListener('click', () => {
     if (beforeIdea) {
@@ -364,6 +395,7 @@ export function mountCustomizer(root: HTMLElement) {
     }
     beforeIdea = null;
     undoIdea.hidden = true;
+    if (ideaSelect) ideaSelect.value = '';
     edited();
     render();
     syncSides(true);
@@ -371,9 +403,11 @@ export function mountCustomizer(root: HTMLElement) {
     firstOpenInput().focus();
   });
   // Typing makes the current words the shopper's own, so there's nothing to undo.
-  form.addEventListener('input', () => {
+  form.addEventListener('input', (e) => {
+    if (e.target === ideaSelect) return;
     beforeIdea = null;
     if (undoIdea) undoIdea.hidden = true;
+    if (ideaSelect) ideaSelect.value = '';
   });
 
   const swatchValue = (e: Event) =>
@@ -434,19 +468,12 @@ export function mountCustomizer(root: HTMLElement) {
     }
   });
 
-  // Words left here earlier come back. The preview redraws from them at once.
+  // Words left here earlier come back, quietly (Justin, 2026-12-10: it should just
+  // happen). The preview redraws from them at once.
   const restored = restoreDraft();
   restoring = false;
   syncSides(true);
-  if (restored) {
-    render();
-    // A draft with no words keeps render's "Add words" message instead, and one that
-    // changed nothing still offered (an old background size, say) says nothing.
-    if (current && snapshot() !== original) {
-      status.dataset.kind = 'restored';
-      status.textContent = 'Your changes from last time are back.';
-    }
-  }
+  if (restored) render();
   // The server drew the preset with the print renderer's metrics; redraw once the
   // fonts are in so later edits and the first frame agree.
   void fontsReady().then(render);

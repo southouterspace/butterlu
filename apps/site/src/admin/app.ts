@@ -356,17 +356,43 @@ function emptyState(iconName: IconName, title: string, text: string, action?: HT
   return h('div', { class: 'empty' }, icon(iconName), h('h2', {}, title), h('p', {}, text), action ?? null);
 }
 
+function pageIcon(name: IconName): SVGSVGElement {
+  const el = icon(name);
+  el.classList.add('page-icon');
+  return el;
+}
+
+/** Route prefix, section name and icon, for the Shopify look's title row. */
+const SECTIONS: [string, string, IconName][] = [
+  ['designs', 'Designs', 'designs'],
+  ['patterns', 'Patterns & colours', 'patterns'],
+  ['categories', 'Categories', 'categories'],
+  ['shop-by', 'Shop by', 'shopby'],
+  ['pages', 'Pages', 'pages'],
+  ['questions', 'Questions', 'questions'],
+  ['orders', 'Orders', 'orders'],
+  ['changes', 'Changes', 'changes'],
+];
+
 /**
  * The page header: an optional back link, the title with badges, and the page's actions
  * at the right, the primary one last, where people look for it.
  */
 function pageHeader(title: string, opts: { back?: [string, string]; badges?: Kid[]; actions?: Kid[] } = {}): HTMLElement {
   const actions = (opts.actions ?? []).filter(Boolean);
+  // In the Shopify look the title row reads like Shopify's: the section's icon before an index
+  // page's title, and "Section / Item" after a detail page's back button.
+  const section = SECTIONS.find((s) => (location.hash || '#/designs').startsWith(`#/${s[0]}`));
+  const lead: Kid[] = !SHOPIFY_LOOK || !section
+    ? []
+    : opts.back
+      ? [h('a', { class: 'crumb', href: opts.back[0] }, section[1]), h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '/')]
+      : [pageIcon(section[2])];
   return h(
     'div',
     { class: 'page-header' },
     opts.back ? h('a', { class: 'back', href: opts.back[0], 'aria-label': opts.back[1], title: opts.back[1] }, icon('back')) : null,
-    h('div', { class: 'page-title' }, h('h1', {}, title), ...(opts.badges ?? [])),
+    h('div', { class: 'page-title' }, ...lead, h('h1', {}, title), ...(opts.badges ?? [])),
     actions.length ? h('div', { class: 'page-actions' }, ...actions) : null,
   );
 }

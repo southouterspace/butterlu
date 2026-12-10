@@ -618,3 +618,4 @@ address { font-style: normal; line-height: 1.5; }
 input.narrow { max-width: 6em; }
 .btn-inner { display: inline-flex; align-items: center; gap: 4px; }
 .btn-inner .icon { width: 14px; height: 14px; }
+.pv-file .field { flex: none; margin: 0; }

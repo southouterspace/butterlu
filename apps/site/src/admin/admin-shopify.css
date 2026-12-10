@@ -6,8 +6,8 @@
  * for status. Only overrides live here; admin.css stays the base, so turning the flag off
  * gives the old look back whole.
  *
- * Kept from the base for WCAG 2.2 AA: text fields keep their #8a8a8a edge (3.5:1, 1.4.11),
- * where Shopify draws a 13% ring that a low-vision user can't find.
+ * Measured against admin.shopify.com in DevTools (Justin asked for pixel-for-pixel). Text
+ * fields take Shopify's 13% ring, which is under WCAG 1.4.11's 3:1 for a field's edge.
  */
 :root[data-admin-look='shopify'] {
   --a-canvas: #fff;
@@ -43,89 +43,148 @@
   letter-spacing: -0.01em;
 }
 
-/* Shell: the top bar and the navigation sit on black; the page is one white sheet. */
-[data-admin-look='shopify'] .topbar { background: var(--a-shell); }
-[data-admin-look='shopify'] .brand { font-weight: 500; }
-[data-admin-look='shopify'] .brand-sub { color: var(--a-shell-ink-2); font-weight: 450; }
-[data-admin-look='shopify'] .account .who { color: var(--a-shell-ink-2); }
-[data-admin-look='shopify'] .sidenav { background: var(--a-shell); border-right: 0; padding: 4px 12px 24px; }
-[data-admin-look='shopify'] .nav-heading { color: var(--a-shell-ink-2); font-weight: 450; margin: 16px 8px 4px; }
-[data-admin-look='shopify'] .nav-link { color: var(--a-shell-ink); font-weight: 450; min-height: 30px; padding: 5px 8px; border-radius: 12px; }
-[data-admin-look='shopify'] .nav-link .icon { color: var(--a-shell-ink-2); width: 18px; height: 18px; }
+/* Shell, measured in DevTools on admin.shopify.com (2026-12-10): no top bar. The logo sits at
+   the top of a 220px black navigation, the account at its foot, and the page is one white
+   sheet inset 4px from the window's top, right and bottom, radius 16. */
+:root[data-admin-look='shopify'] { --a-nav-w: 220px; --a-topbar-h: 56px; }
+:root[data-admin-look='shopify'] { scroll-padding-top: 16px; }
+[data-admin-look='shopify'] .topbar { inset: 0 auto auto 0; width: var(--a-nav-w); height: var(--a-topbar-h); padding: 0 20px; background: transparent; gap: 8px; }
+[data-admin-look='shopify'] .brand { gap: 8px; font-weight: 500; color: #eeeeee; }
+[data-admin-look='shopify'] .brand-mark { width: 24px; height: 24px; border-radius: 6px; font-size: 0.9375rem; }
+[data-admin-look='shopify'] .brand-sub { display: none; }
+[data-admin-look='shopify'] .topbar .spacer { display: none; }
+[data-admin-look='shopify'] .account { position: fixed; left: 12px; bottom: 8px; width: calc(var(--a-nav-w) - 24px); min-height: 30px; padding: 0 8px; gap: 8px; z-index: 31; }
+[data-admin-look='shopify'] .account .avatar { width: 20px; height: 20px; border-radius: 6px; font-size: 0.625rem; }
+[data-admin-look='shopify'] .account .who { flex: 1; min-width: 0; color: var(--a-shell-ink); font-weight: 450; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-admin-look='shopify'] .account .btn { min-height: 24px; padding: 2px 8px; font-size: 0.75rem; }
+[data-admin-look='shopify'] .sidenav { top: var(--a-topbar-h); bottom: 46px; width: var(--a-nav-w); background: var(--a-shell); border-right: 0; padding: 0 10px 12px 12px; }
+[data-admin-look='shopify'] .sidenav ul { display: flex; flex-direction: column; gap: 0; }
+[data-admin-look='shopify'] .nav-heading { color: var(--a-shell-ink-2); font-size: 0.75rem; line-height: 16px; font-weight: 500; margin: 20px 8px 6px; }
+[data-admin-look='shopify'] .nav-link { color: var(--a-shell-ink); font-weight: 450; min-height: 30px; padding: 1px 4px 1px 8px; gap: 8px; border-radius: 12px; }
+[data-admin-look='shopify'] .nav-link .icon { color: var(--a-shell-ink); width: 16px; height: 16px; margin: 0 2px; }
 @media (hover: hover) and (pointer: fine) { [data-admin-look='shopify'] .nav-link:hover { background: var(--a-shell-hover); } }
-[data-admin-look='shopify'] .nav-link[aria-current='page'] { background: var(--a-shell-active); color: #fcfcfc; font-weight: 450; box-shadow: none; }
+[data-admin-look='shopify'] .nav-link[aria-current='page'] { background: var(--a-shell-active); color: #fcfcfc; font-weight: 450; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06); }
 [data-admin-look='shopify'] .nav-link[aria-current='page'] .icon { color: #fcfcfc; }
-[data-admin-look='shopify'] .sidenav :focus-visible { outline-color: var(--a-dark-focus); }
+[data-admin-look='shopify'] .nav-count { background: #ffd6a4; color: #101010; }
+[data-admin-look='shopify'] .sidenav :focus-visible, [data-admin-look='shopify'] .account :focus-visible { outline-color: var(--a-dark-focus); }
 [data-admin-look='shopify'] .main {
+  position: relative;
   background: var(--a-canvas);
-  margin: var(--a-topbar-h) var(--a-sheet-gap) var(--a-sheet-gap) var(--a-nav-w);
-  padding: 20px 24px 80px;
+  margin: var(--a-sheet-gap) var(--a-sheet-gap) var(--a-sheet-gap) var(--a-nav-w);
+  padding: 12px 16px 80px;
   border-radius: var(--a-sheet-radius);
-  min-height: calc(100dvh - var(--a-topbar-h) - var(--a-sheet-gap));
+  min-height: calc(100dvh - 2 * var(--a-sheet-gap));
 }
+[data-admin-look='shopify'] .sticky { top: 16px; }
 
-/* Type: one 13px size; only the page title is larger. */
-[data-admin-look='shopify'] .page-title h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 500; letter-spacing: -0.005em; }
-[data-admin-look='shopify'] :is(.card > legend, .card-title, .card-head > h2, .card-head > legend) { font-size: 0.8125rem; font-weight: 500; }
-[data-admin-look='shopify'] :is(.field > ui-field-label, .seo-head > ui-field-label, .checks > legend, .field-label, .label) { font-weight: 500; }
+/* Page header: one 28px row. A section icon or a round back button, the title at 13px
+   (a detail page shows "Section / Item"), and pill actions at the right. */
+[data-admin-look='shopify'] .page { max-width: none; }
+[data-admin-look='shopify'] .page:has(.layout), [data-admin-look='shopify'] .page.narrow { max-width: 1088px; }
+[data-admin-look='shopify'] .page-header { min-height: 28px; margin: 0 0 16px; gap: 8px; }
+[data-admin-look='shopify'] .page-title { gap: 8px; }
+[data-admin-look='shopify'] .page-title h1 { font-size: 0.8125rem; line-height: 28px; font-weight: 500; letter-spacing: inherit; }
+[data-admin-look='shopify'] .page-title .page-icon { width: 16px; height: 16px; margin: 0 2px; color: #101010; }
+[data-admin-look='shopify'] .page-title .crumb { color: #4a4a4a; font-weight: 500; text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { [data-admin-look='shopify'] .page-title .crumb:hover { color: #101010; } }
+[data-admin-look='shopify'] .page-title .crumb-sep { color: #8a8a8a; }
+[data-admin-look='shopify'] .page-header .back { width: 28px; height: 28px; border-radius: 9999px; box-shadow: var(--a-btn-shadow); }
+[data-admin-look='shopify'] .page-header .back .icon { width: 16px; height: 16px; }
+[data-admin-look='shopify'] .page-actions { gap: 8px; }
+@media (min-width: 1041px) { [data-admin-look='shopify'] .layout { grid-template-columns: minmax(0, 760px) minmax(0, 296px); gap: 32px; justify-content: center; } }
+
+/* Type: one 13px size, 500 for headings and labels. */
+[data-admin-look='shopify'] :is(.card > legend, .card-title, .card-head > h2, .card-head > legend) { font-size: 0.8125rem; line-height: 20px; font-weight: 500; }
+[data-admin-look='shopify'] :is(.field > ui-field-label, .seo-head > ui-field-label, .checks > legend, .field-label, .label) { font-weight: 500; color: #606060; }
 [data-admin-look='shopify'] .hint { font-size: 0.75rem; line-height: 1rem; }
 [data-admin-look='shopify'] .banner-title, [data-admin-look='shopify'] ui-alert-dialog-title { font-weight: 500; }
-[data-admin-look='shopify'] .page-header .back { border-radius: 9999px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.13); width: 28px; height: 28px; }
 
-/* Cards: no border, a 13% ring and a soft drop, radius 20. */
+/* Cards: radius 20 on a soft four-layer shadow; padding 16. */
+:root[data-admin-look='shopify'] {
+  --a-card-shadow: 0 0 2px rgb(0 0 0 / 0.24), 0 2px 12px rgb(0 0 0 / 0.02), 0 4px 16px rgb(0 0 0 / 0.02), 0 4px 48px rgb(0 0 0 / 0.02);
+  --a-btn-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 2px 20px rgb(0 0 0 / 0.03), 0 5px 20px rgb(0 0 0 / 0.03), 0 8px 60px rgb(0 0 0 / 0.03);
+  --a-primary-shadow: 0 1px 0.5px -0.5px rgb(0 0 0 / 0.13), 0 1px 2px -0.5px rgb(0 0 0 / 0.13), 0 4px 6px -2px rgb(0 0 0 / 0.13);
+  --a-field-shadow: 0 2px 3px -1px rgb(0 0 0 / 0.04), 0 3px 4px -1.5px rgb(0 0 0 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.13);
+}
+[data-admin-look='shopify'] .card { box-shadow: var(--a-card-shadow); border-radius: 20px; }
 [data-admin-look='shopify'] .card:not(.flush) { padding: 16px; }
 [data-admin-look='shopify'] .sub { border-color: var(--a-border-2); }
 
-/* Controls: pill buttons, radius 12 fields. */
-[data-admin-look='shopify'] .btn { border-radius: 9999px; font-weight: 500; padding: 6px 12px; line-height: 16px; min-height: 28px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.13), 0 1px 0 rgb(0 0 0 / 0.05); }
-[data-admin-look='shopify'] .btn.primary { box-shadow: none; }
-[data-admin-look='shopify'] .btn.plain { box-shadow: none; padding-inline: 4px; }
+/* Controls: 28px pill buttons at 12/16 500; 30px fields at radius 12 on a 13% ring. */
+[data-admin-look='shopify'] .btn { border-radius: 9999px; font-size: 0.75rem; line-height: 16px; font-weight: 500; padding: 4px 12px; min-height: 28px; background: #fff; color: #101010; box-shadow: var(--a-btn-shadow); }
+@media (hover: hover) and (pointer: fine) { [data-admin-look='shopify'] .btn:hover { background: #f7f7f7; } }
+[data-admin-look='shopify'] .btn.primary { background: #101010; color: #fff; box-shadow: var(--a-primary-shadow); }
+@media (hover: hover) and (pointer: fine) { [data-admin-look='shopify'] .btn.primary:hover { background: #303030; } }
+[data-admin-look='shopify'] .btn.critical { background: #c70a24; color: #fff; box-shadow: var(--a-primary-shadow); }
+[data-admin-look='shopify'] .btn.plain { background: transparent; box-shadow: none; padding-inline: 4px; color: #005bd3; }
 [data-admin-look='shopify'] .btn.icon-only { width: 28px; padding: 5px; }
-[data-admin-look='shopify'] :is(input[type='text'], input[type='search'], input:not([type]), textarea, .select-trigger) { border-radius: 12px; }
+[data-admin-look='shopify'] .btn.plain.danger { color: #8e0b21; }
+[data-admin-look='shopify'] .btn:is(:disabled, [aria-disabled='true']) { background: #f7f7f7; color: #b5b5b5; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07); cursor: not-allowed; }
+[data-admin-look='shopify'] .btn.primary:is(:disabled, [aria-disabled='true']) { background: #b5b5b5; color: #fff; box-shadow: none; }
+[data-admin-look='shopify'] :is(input[type='text'], input[type='search'], input[type='number'], input:not([type]), textarea, .select-trigger) {
+  border: 0; border-radius: 12px; min-height: 30px; padding: 5px 12px; background: #fff; box-shadow: var(--a-field-shadow);
+}
+[data-admin-look='shopify'] .search-wrap input { padding-left: 30px; padding-right: 32px; }
+[data-admin-look='shopify'] .menu-btn { display: none; }
+[data-admin-look='shopify'] :is(input, textarea, .select-trigger):focus-visible { outline: 2px solid #005bd3; outline-offset: 1px; }
 [data-admin-look='shopify'] [data-slot='select-content'] { border-radius: 12px; }
 [data-admin-look='shopify'] [data-slot='select-item'] { border-radius: 8px; }
 [data-admin-look='shopify'] .seg { border-radius: 9999px; }
 [data-admin-look='shopify'] .seg .tab, [data-admin-look='shopify'] .seg [data-slot='segmented-control-indicator'] { border-radius: 9999px; }
 [data-admin-look='shopify'] .swatch, [data-admin-look='shopify'] .thumb-box { border-radius: 12px; }
 
-/* Status: the Active pill is the only colour; the rest are grey pills without a dot. */
-[data-admin-look='shopify'] .badge { border-radius: 6px; padding: 0 6px; font-weight: 500; line-height: 20px; }
+/* Status: 12/18 500 at radius 8; Active is the one coloured pill. */
+[data-admin-look='shopify'] .badge { border-radius: 8px; padding: 1px 6px; font-size: 0.75rem; line-height: 18px; font-weight: 500; background: rgb(0 0 0 / 0.05); color: #4a4a4a; }
 [data-admin-look='shopify'] .badge::before { display: none; }
-[data-admin-look='shopify'] .badge.success { color: #101010; }
+[data-admin-look='shopify'] .badge.success { background: oklch(0.7477 0.2647 137.07 / 0.9); color: #101010; }
+[data-admin-look='shopify'] .badge.attention { background: #ffeb78; color: #4f4700; }
+[data-admin-look='shopify'] .badge.info { background: #eaf4ff; color: #00527c; }
+[data-admin-look='shopify'] .badge.critical { background: #fedad9; color: #8e0b21; }
 
-/* Index tables: a grey head, hairline rows, 13px. */
-[data-admin-look='shopify'] .tabs { border-bottom: 0; padding: 8px 8px 4px; }
-[data-admin-look='shopify'] .tab { border-radius: 9999px; font-weight: 500; }
+/* Index pages: no card around the list. The filters sit in a floating pill, the table head
+   is a #f7f7f7 band rounded 10px at its ends, rows are 48px on #f2f2f2 hairlines. */
+[data-admin-look='shopify'] .card.flush { background: transparent; box-shadow: none; border-radius: 0; overflow: visible; }
+[data-admin-look='shopify'] .card.flush > .tabs { border-bottom: 0; padding: 4px; margin: 0 0 12px; border-radius: 9999px; background: #fff; box-shadow: var(--a-card-shadow); }
+[data-admin-look='shopify'] .tab { border-radius: 9999px; font-weight: 500; min-height: 28px; }
 [data-admin-look='shopify'] .tabs [data-slot='segmented-control-indicator'] { border-radius: 9999px; }
-[data-admin-look='shopify'] .filters { border-bottom: 0; }
-[data-admin-look='shopify'] .result-count { border-bottom: 0; font-size: 0.75rem; }
-[data-admin-look='shopify'] .table th { font-weight: 500; border-bottom: 0; }
+[data-admin-look='shopify'] .card.flush > .filters { border-bottom: 0; padding: 0 0 12px; }
+[data-admin-look='shopify'] .result-count { border-bottom: 0; font-size: 0.75rem; padding: 0 0 8px; }
+[data-admin-look='shopify'] .table th { font-size: 0.75rem; line-height: 18px; font-weight: 500; color: #4a4a4a; background: #f7f7f7; border-bottom: 0; padding: 6px 12px; }
+[data-admin-look='shopify'] .table th:first-child { border-radius: 10px 0 0 10px; }
+[data-admin-look='shopify'] .table th:last-child { border-radius: 0 10px 10px 0; }
+[data-admin-look='shopify'] .table td { height: 48px; padding: 6px 12px; border-bottom: 1px solid #f2f2f2; }
 [data-admin-look='shopify'] .table tr.linked .row-link { font-weight: 500; }
+[data-admin-look='shopify'] .thumb-box { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08); }
 
 /* Save bar: a black pill that drops in at the top centre of the sheet. */
 [data-admin-look='shopify'] .savebar {
-  inset: 8px auto auto 50%; translate: -50% 0; height: auto; gap: 8px;
+  inset: 12px auto auto calc(50% + var(--a-nav-w) / 2); translate: -50% 0; height: auto; gap: 8px;
   padding: 4px 4px 4px 14px; border-radius: 9999px; background: var(--a-shell);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
   animation: shopify-savebar-in 250ms var(--a-ease-out);
+  width: max-content; max-width: calc(100vw - var(--a-nav-w) - 24px);
 }
 [data-admin-look='shopify'] .savebar .msg { margin: 0; font-weight: 500; }
 [data-admin-look='shopify'] .savebar .msg .icon { display: none; }
 [data-admin-look='shopify'] .savebar .actions { gap: 4px; }
-[data-admin-look='shopify'] .savebar .btn { background: #303030; box-shadow: none; }
+[data-admin-look='shopify'] .savebar .btn { background: #303030; color: #fcfcfc; box-shadow: none; }
 [data-admin-look='shopify'] .savebar .btn.primary { background: #fcfcfc; color: #101010; }
 @media (hover: hover) and (pointer: fine) {
   [data-admin-look='shopify'] .savebar .btn:hover { background: #3a3a3a; }
   [data-admin-look='shopify'] .savebar .btn.primary:hover { background: #e3e3e3; }
 }
-[data-admin-look='shopify'] .topbar .btn { box-shadow: inset 0 0 0 1px var(--a-dark-border); }
+[data-admin-look='shopify'] .account .btn { background: #303030; color: #fcfcfc; box-shadow: none; }
 @keyframes shopify-savebar-in { from { opacity: 0; translate: -50% -12px; } }
 
 [data-admin-look='shopify'] ui-toast { border-radius: 12px; }
 
 @media (max-width: 800px) {
-  [data-admin-look='shopify'] .main { margin: var(--a-topbar-h) 0 0; border-radius: var(--a-sheet-radius) var(--a-sheet-radius) 0 0; padding: 12px 12px 80px; }
-  [data-admin-look='shopify'] .savebar { width: calc(100vw - 16px); justify-content: space-between; }
+  [data-admin-look='shopify'] .topbar { width: auto; inset: 0 0 auto 0; background: var(--a-shell); padding: 0 12px; }
+  [data-admin-look='shopify'] .account { position: static; width: auto; margin-left: auto; }
+  [data-admin-look='shopify'] .sidenav { bottom: 0; }
+  [data-admin-look='shopify'] .menu-btn { display: inline-flex; background: #303030; color: #fcfcfc; box-shadow: none; }
+  [data-admin-look='shopify'] .main { margin: var(--a-topbar-h) 0 0; border-radius: var(--a-sheet-radius) var(--a-sheet-radius) 0 0; padding: 12px 12px 80px; min-height: calc(100dvh - var(--a-topbar-h)); }
+  [data-admin-look='shopify'] .savebar { left: 50%; width: calc(100vw - 16px); max-width: none; justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-admin-look='shopify'] .savebar { animation: none; }
@@ -143,4 +202,14 @@
 [data-admin-look='shopify'] .scroll-fade-x { scroll-padding-inline: 40px; }
 @supports not (animation-timeline: scroll()) {
   [data-admin-look='shopify'] :is(.scroll-fade-x, .scroll-fade-y) { -webkit-mask-image: none; mask-image: none; }
+}
+
+/* Patterns & colours: the colour list stays a card (it isn't an index table). */
+[data-admin-look='shopify'] .card.flush.pv-colours { background: #fff; box-shadow: var(--a-card-shadow); border-radius: 20px; overflow: hidden; }
+[data-admin-look='shopify'] .pv-row[data-open] { background: #f1f1f1; }
+[data-admin-look='shopify'] .pv-options .tabs { border-bottom: 0; padding: 0; }
+
+/* Windows High Contrast drops box-shadow rings: give fields and round buttons a real edge there. */
+@media (forced-colors: active) {
+  [data-admin-look='shopify'] :is(input, textarea, .select-trigger, .page-header .back, .btn) { border: 1px solid CanvasText; }
 }

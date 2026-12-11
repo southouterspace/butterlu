@@ -733,3 +733,35 @@ test('in the paper look, ButterLu Serif loads once from the site, and nothing ca
   expect(r.loaded).toBe(true);
   expect(r.elsewhere).toEqual([]);
 });
+
+test('on a phone, no page scrolls sideways: nothing sticks out, and the page clips as a guard', async ({ app, browser }) => {
+  await browser.setViewport({ width: 320, height: 700 });
+  try {
+    for (const path of ['/', '/collections/all', EDITOR, PRODUCT, '/cart', '/pages/about']) {
+      await app.open(path);
+      const r = await browser.evaluate(async () => {
+        await document.fonts.ready;
+        const W = window.innerWidth;
+        // Anything past the screen's edges that no scrolling or clipping box (below body) holds in.
+        const out: string[] = [];
+        for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+          const b = el.getBoundingClientRect();
+          // Screen-reader-only text is a clipped 1px box: it never widens the page.
+          if (b.width <= 1 || el.matches('.sr-only') || (b.left >= -0.5 && b.right <= W + 0.5)) continue;
+          let a = el.parentElement;
+          let held = false;
+          for (; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') held = true;
+          if (!held && getComputedStyle(el).position !== 'fixed') out.push(`${el.tagName}.${String(el.className).slice(0, 60)}`);
+        }
+        return {
+          out,
+          guard: [getComputedStyle(document.documentElement).overflowX, getComputedStyle(document.body).overflowX],
+          wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      expect({ path, ...r }).toEqual({ path, out: [], guard: ['clip', 'clip'], wide: 0 });
+    }
+  } finally {
+    await browser.setViewport({ width: 1280, height: 800 });
+  }
+});

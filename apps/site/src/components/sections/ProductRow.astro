@@ -24,7 +24,7 @@ const headingId = `${s.id}-heading`;
     <h2 id={headingId} class="text-[1.75rem] leading-9 md:text-[2.375rem] md:leading-[3rem]">{s.heading}</h2>
     {s.link.label && s.link.href && <a href={s.link.href} class="caps link-rule shrink-0 text-foreground">{s.link.label}</a>}
   </div>
-  <ul class="scroll-fade-x -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:px-0 md:gap-6">
+  <ul class="scroll-fade-x -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-2 [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:px-0 md:gap-6">
     {items.map((p, i) => {
       const svg = frameSvg(p.preset, placementsAtBuild(p.preset), { idPrefix: `row-${s.id}-${p.handle}`, photoHint: false, size: 'card', lazy: i > 3 });
       return (

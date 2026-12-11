@@ -199,6 +199,10 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    /* Nothing pans the page sideways on a phone (Justin, 2026-12-10): edge-to-edge rows
+       pull into the gutter with negative margins, and Safari lets those, and a swipe that
+       runs past a row's end, nudge the whole page. Clip, not hidden, keeps sticky working. */
+    overflow-x: clip;
     /* Phones flash a grey box over anything tapped; our buttons show their own press. */
     -webkit-tap-highlight-color: transparent;
   }
@@ -213,6 +217,10 @@
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    /* With html's, iOS Safari keeps the page from panning sideways (see html above).
+       Safari before 16 has no clip and takes hidden, which still leaves sticky working. */
+    overflow-x: hidden;
+    overflow-x: clip;
   }
   h1,
   h2,

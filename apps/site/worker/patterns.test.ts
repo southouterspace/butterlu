@@ -167,3 +167,10 @@ test('imageSize skips 0xFF fill bytes between JPEG segments', () => {
   const filled = new Uint8Array([...b.slice(0, 8), 0xff, 0xff, ...b.slice(8)]);
   expect(imageSize(filled)).toEqual({ type: 'jpg', width: 2550, height: 3300 });
 });
+
+test('wrangler.jsonc binds PATTERN_FILES on stage under a single top-level r2_buckets key', () => {
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  // A second top-level key would silently replace the first, dropping a bucket.
+  expect(config.match(/^ {2}"r2_buckets"/gm)?.length).toBe(1);
+  expect(config).toMatch(/"binding": "PATTERN_FILES", "bucket_name": "butterlu-patterns-stage"/);
+});

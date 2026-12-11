@@ -38,8 +38,9 @@ const canonical = new URL(canonicalPath ?? path, Astro.site);
 // a person or occasion without its own category opens the page filtered.
 const current = (href: string) => (path === href ? 'page' : undefined);
 const menuLink = 'block rounded-2xl px-3 py-2 text-foreground no-underline hover:bg-muted aria-[current=page]:bg-muted';
-// The paper look's desktop nav: grey serif words that take ink (taste/riflepaperco).
-const triggerClass = paper ? 'inline-flex h-11 items-center gap-1 px-3 font-serif text-sm text-muted-foreground no-underline outline-none hover:text-foreground aria-expanded:text-foreground aria-[current=page]:text-foreground focus-visible:ring-1 focus-visible:ring-ring [&_svg]:size-3.5' : cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'text-muted-foreground');
+// The paper look's desktop nav: grey serif capitals, 13px at 400 with 0.04em, that take
+// ink (riflepaperco.com's main nav, measured 2026-12-10).
+const triggerClass = paper ? 'inline-flex h-11 items-center gap-1 px-3 font-serif text-[0.8125rem] leading-4 font-normal tracking-[0.04em] uppercase text-muted-foreground no-underline outline-none hover:text-foreground aria-expanded:text-foreground aria-[current=page]:text-foreground focus-visible:ring-1 focus-visible:ring-ring [&_svg]:size-3.5' : cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'text-muted-foreground');
 // Funnel step for the page-view beacon (docs/11). `path` above already has the
 // build file name (/index.html, /cart.html) stripped.
 const page = path;

@@ -227,17 +227,19 @@
   h3 {
     @apply font-heading font-semibold tracking-tight text-balance;
   }
-  /* The paper look's type system, after Rifle Paper (taste/riflepaperco): words a shopper
-     reads are the serif (display serif for headings, text serif for nav, story copy, prices
-     and small caps labels); only form controls, the editor's form and the cart are sans. */
+  /* The paper look's type system, as riflepaperco.com sets it (measured live in Chrome,
+     2026-12-10): one serif family for everything, form fields and prices included, no sans
+     anywhere; light (300) for headings and UI words; Title Case for headings and names,
+     capitals only for small labels, buttons and the main nav. */
   [data-look='paper'] body {
     font-family: var(--font-serif);
+    font-weight: 300;
   }
-  [data-look='paper'] :is(input, select, textarea, [data-form], [data-cart], .filter-sheet, .bg-picker, .toaster) {
-    font-family: var(--font-sans);
+  [data-look='paper'] :is(input, select, textarea, button) {
+    font-family: var(--font-serif);
   }
   [data-look='paper'] :is(h1, h2, h3) {
-    @apply font-normal tracking-[0.015em];
+    @apply font-light tracking-[0.015em];
   }
   h1 {
     @apply mb-4 text-2xl md:text-3xl;
@@ -520,4 +522,10 @@ html:has(:is(.bg-picker, .filter-sheet):modal) {
     transform: none;
     transition: opacity 200ms var(--ease-out);
   }
+}
+
+/* ButterLu Serif stops at 500, so heavier asks in the paper look would be faked bold, and
+   Rifle never bolds. Unlayered, so it beats the font-semibold and font-bold utilities. */
+[data-look='paper'] :is(.font-semibold, .font-bold) {
+  font-weight: 500;
 }

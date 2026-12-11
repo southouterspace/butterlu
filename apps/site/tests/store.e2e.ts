@@ -823,23 +823,25 @@ test('in the paper look, the occasions sit two across on a phone and the holiday
   }
 });
 
-test('in the paper look, words read in the serif and controls in the sans, with buttons in small caps', async ({ app, browser }) => {
+test('in the paper look, everything reads in the one serif, light, with capitals for buttons and the nav', async ({ app, browser }) => {
   if (!PAPER) return;
   await app.open(PRODUCT);
   const face = (sel: string) => browser.evaluate((s) => {
     const el = document.querySelector<HTMLElement>(s)!;
     const cs = getComputedStyle(el);
-    return { family: cs.fontFamily.split(',')[0]!.replace(/["']/g, '').trim(), upper: cs.textTransform === 'uppercase' };
+    return { family: cs.fontFamily.split(',')[0]!.replace(/["']/g, '').trim(), weight: cs.fontWeight, upper: cs.textTransform === 'uppercase' };
   }, sel);
-  // Rifle Paper's system (taste/riflepaperco): headings, story copy, prices and nav in the serif.
-  expect((await face('h1')).family).toBe('ButterLu Serif');
-  expect((await face('[data-shop-actions] p')).family).toBe('ButterLu Serif');
-  expect((await face('header nav a')).family).toBe('ButterLu Serif');
-  expect(await face('[data-shop-actions] a[href$="/personalize"]')).toEqual({ family: 'ButterLu Serif', upper: true });
-  // The editor's form is the sans, for clean controls.
+  // riflepaperco.com, measured 2026-12-10: one serif family, light, no sans anywhere.
+  expect(await face('h1')).toEqual({ family: 'ButterLu Serif', weight: '300', upper: false });
+  expect(await face('[data-shop-actions] p')).toEqual({ family: 'ButterLu Serif', weight: '300', upper: false });
+  expect(await face('header nav a')).toEqual({ family: 'ButterLu Serif', weight: '400', upper: true });
+  expect((await face('[data-shop-actions] a[href$="/personalize"]')).upper).toBe(true);
   await app.open(EDITOR);
-  expect((await face('[data-form] input[type="text"]')).family).toBe('Inter Variable');
-  expect((await face('[data-form] label')).family).toBe('Inter Variable');
+  expect((await face('[data-form] input[type="text"]')).family).toBe('ButterLu Serif');
+  expect((await face('[data-form] select')).family).toBe('ButterLu Serif');
+  // No faked bold: the serif stops at 500.
+  await app.open('/cart');
+  expect(await browser.evaluate(() => [...document.querySelectorAll('.font-semibold, .font-bold')].every((el) => Number(getComputedStyle(el).fontWeight) <= 500))).toBe(true);
 });
 
 test('a category names its first row of card backgrounds up front and draws them at once', async ({ app }) => {

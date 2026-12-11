@@ -11,6 +11,9 @@ import ImagePlaceholder from '../../components/media/ImagePlaceholder.astro';
 import { SHOW_PLACEHOLDERS } from '../../lib/placeholders';
 import Icon from '../../components/ui/Icon.astro';
 import ProductDetails from '../../components/ProductDetails.astro';
+import Reviews from '../../components/reviews/Reviews.astro';
+import Stars from '../../components/reviews/Stars.astro';
+import { formatAverage, reviewsFor } from '../../catalog/reviews';
 import { buttonVariants, cn, productSplitClass } from '../../components/ui/variants';
 import { flag } from '../../lib/flags';
 import { frameSvg } from '../../lib/frame-svg';
@@ -27,6 +30,7 @@ interface Props {
 }
 const { product } = Astro.props;
 const paper = flag('paper-look');
+const reviews = flag('reviews') ? reviewsFor(product) : null;
 const url = new URL(`/products/${product.handle}`, Astro.site).href;
 // The frame belongs to no collection; a design's first collection is its breadcrumb.
 const primary = COLLECTIONS.find((c) => c.handle === product.collections[0]);
@@ -144,6 +148,12 @@ const jsonLd = [
       <div>
         <h1 class="text-2xl md:text-3xl">{product.name}</h1>
         <p class={paper ? 'mt-1 text-lg text-muted-foreground' : 'mt-1 text-lg font-semibold'}>{price}</p>
+        {reviews && (
+          <a href="#reviews" class="mt-1 inline-flex items-center gap-2 text-sm no-underline hover:underline" data-review-link>
+            <Stars rating={reviews.average} class="text-sm" />
+            <span>{formatAverage(reviews.average)} out of 5 · {reviews.count.toLocaleString('en-US')} ratings</span>
+          </a>
+        )}
         <p class="mt-2 text-muted-foreground">{product.intro}</p>
       </div>
       <div class="grid gap-2">
@@ -194,8 +204,9 @@ const jsonLd = [
     </div>
   )}
 
-  {/* Reviews go here once there is a source for them (Etsy's or the site's own,
-      docs/04). Nothing renders until then, and no review markup goes in the JSON-LD. */}
+  {/* Customer reviews (flag `reviews`, src/catalog/reviews.ts). No review markup goes in
+      the JSON-LD: they were collected before the site (Reviews.astro). */}
+  {reviews && <Reviews summary={reviews} subject={isFrame(product) ? 'our frames' : 'this design'} class="mt-12 border-t pt-8" />}
 
   <section class="mt-12 border-t pt-8">
     <h2 class="mb-3 text-lg">A good fit for</h2>

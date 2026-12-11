@@ -13,6 +13,8 @@ node_modules
 apps/site/public/backgrounds
 apps/site/public/fonts
 apps/site/public/_redirects
+apps/site/public/reviews
+apps/site/src/catalog/reviews.gen.json
 dist
 dist-ssr
 build

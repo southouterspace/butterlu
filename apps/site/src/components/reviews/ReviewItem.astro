@@ -1,0 +1,33 @@
+---
+// One review. Rendered at build for the first few, and inside a <template> that
+// src/scripts/reviews.ts clones for the rest, so both look the same. The data-* hooks
+// are what the script fills.
+import { photoSrc, reviewDate, type Review } from '../../catalog/reviews';
+import Stars from './Stars.astro';
+
+interface Props {
+  review?: Review;
+}
+const { review } = Astro.props;
+const name = review ? (review.n ?? 'A customer') : '';
+---
+<li class="grid gap-2 border-b py-5 first:pt-0" data-review>
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <Stars rating={review?.r ?? 5} class="text-sm" />
+    <span class="sr-only" data-rating-text>{review ? `${review.r} out of 5 stars` : ''}</span>
+    <span class="text-sm font-medium" data-name>{name}</span>
+    <time class="text-sm text-muted-foreground" datetime={review?.d} data-date>{review ? reviewDate(review.d) : ''}</time>
+  </div>
+  <p class="review-text line-clamp-5 whitespace-pre-line text-pretty" data-text>{review?.t}</p>
+  <button type="button" class="justify-self-start text-sm underline underline-offset-4 hover:text-muted-foreground" data-read-more hidden aria-expanded="false">Read More</button>
+  <button
+    type="button"
+    class="size-24 justify-self-start overflow-hidden rounded-xl bg-muted outline-offset-2 sm:size-28"
+    data-photo-btn
+    data-photo={review?.p}
+    hidden={!review?.p}
+    aria-label={`See ${name}’s photo`}
+  >
+    <img class="size-full object-cover" src={review?.p ? photoSrc(review.p, 'card') : undefined} alt="" width="112" height="112" loading="lazy" decoding="async" />
+  </button>
+</li>

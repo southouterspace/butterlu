@@ -30,6 +30,10 @@ export const FLAGS = {
    * order-by date, and its home card moves first (src/catalog/seasons.ts, worker/seasons.ts).
    * Justin, 2026-12-11. */
   'occasion-seasons': ['local', 'preview', 'stage'],
+  /** Customer reviews and their photos on product pages (src/components/reviews/Reviews.astro): stars
+   * under the title, a summary with filters, and a photo gallery. Data from
+   * assets/etsy-reviews (scripts/prepare-reviews.mjs). Justin, 2026-12-11. */
+  reviews: ['local', 'preview', 'stage'],
 } as const satisfies Record<string, readonly Env[]>;
 export type Flag = keyof typeof FLAGS;
 

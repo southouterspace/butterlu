@@ -27,6 +27,9 @@
   // Orders (docs/10). Schema in migrations/, applied by hand with the D1 API
   // because the stage CI token can't run migrations. Not inherited by
   // env.production: production gets its own database when the owner goes live.
+  // Pattern print sheets uploaded in the store admin (src/catalog/patterns.ts). Stage only: an
+  // env does not inherit bindings, so production has none until a release adds its own bucket.
+  "r2_buckets": [{ "binding": "PATTERN_FILES", "bucket_name": "butterlu-patterns-stage" }],
   "d1_databases": [
     { "binding": "ORDERS", "database_name": "butterlu-orders-stage", "database_id": "ea59fb49-19d1-4d40-81fb-45399da9c6d8", "migrations_dir": "migrations" }
   ],

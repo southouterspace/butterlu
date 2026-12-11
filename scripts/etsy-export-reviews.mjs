@@ -8,6 +8,7 @@
 // the image_url_fullxfull the API returns, on i.etsystatic.com. No etsy.com page fetches
 // (API Terms §9). buyer_user_id is dropped: nothing here needs it. Photo downloads skip
 // files that already exist, so an interrupted run resumes.
+import { createHash } from 'node:crypto';
 import { mkdir, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -67,6 +68,8 @@ for (let maxCreated = null; ; ) {
       createdAt: iso(r.create_timestamp),
       photoUrl,
       photoFile: photoUrl ? `${r.transaction_id}.jpg` : null,
+      // Key on the site: /review-photos/{full|card}/<photoId>.webp (scripts/upload-review-photos.mjs).
+      photoId: photoUrl ? createHash('sha256').update(String(r.transaction_id)).digest('hex').slice(0, 16) : null,
     });
   }
   const oldest = Math.min(...page.results.map((r) => r.create_timestamp));

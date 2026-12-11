@@ -36,7 +36,11 @@ the 751 reviews with a customer photo. No reviewer name (the API has none) and n
 Join to the download by `order_id` is not possible (receipt vs transaction id); match on
 date and text if needed.
 
-The 751 full-size photos (465 MB) are too big for git. They are in the project's shared
+On the site they're served from R2 (bucket `butterlu-review-photos`, stage only so far) at
+`/review-photos/full/<photoId>.webp` (at most 1600 px) and `/review-photos/card/<photoId>.webp`
+(480 px square); `photoId` is in `api-reviews.json`. Upload with `scripts/upload-review-photos.mjs`.
+
+The 751 full-size originals (465 MB) are too big for git. They are in the project's shared
 files at `etsy-review-photos/` (one `<transactionId>.jpg` each) and as
 `etsy-review-photos.zip`. Rerun with `--photos <dir>` to download them again. None carry
 GPS data. Keyless API requests can't page by offset, so the script pages by `max_created`.

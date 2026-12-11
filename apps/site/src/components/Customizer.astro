@@ -150,7 +150,7 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
       <legend class={legend}>Shape</legend>
       <div class="flex rounded-full bg-muted p-1">
         {Object.entries(SHAPES).map(([id, s]) => (
-          <label class="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-medium text-foreground/60 transition-[color,background-color,box-shadow] duration-150 ease-out select-none hover:text-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-3 has-focus-visible:ring-ring">
+          <label class={cn('flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-medium ', paper ? 'text-muted-foreground' : 'text-foreground/60', ' transition-[color,background-color,box-shadow] duration-150 ease-out select-none hover:text-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-3 has-focus-visible:ring-ring')}>
             <input type="radio" name="shape" value={id} checked={id === preset.shape} class="sr-only" />
             <svg viewBox={`-0.1 -0.1 ${s.widthIn + 0.2} ${s.heightIn + 0.2}`} class="h-5 w-auto" aria-hidden="true"><path d={s.outline} fill="none" stroke="currentColor" stroke-width="0.35" /></svg>
             {shapeName[id as keyof typeof shapeName]}

@@ -765,3 +765,29 @@ test('on a phone, no page scrolls sideways: nothing sticks out, and the page cli
     await browser.setViewport({ width: 1280, height: 800 });
   }
 });
+
+test('the unchosen shape reads at 4.5:1 or better on its track', async ({ app, browser }) => {
+  await app.open(EDITOR);
+  const ratio = await browser.evaluate(() => {
+    const label = [...document.querySelectorAll<HTMLLabelElement>('label')].find((l) => l.querySelector('input[name="shape"]:not(:checked)'))!;
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    const rgb = (c: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = '#000';
+      ctx.fillStyle = c;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 4);
+    };
+    const fg = rgb(getComputedStyle(label).color);
+    const bg = rgb(getComputedStyle(label.parentElement!).backgroundColor);
+    // Text alpha over its track, then WCAG relative luminance.
+    const mix = fg.slice(0, 3).map((v, i) => v * (fg[3]! / 255) + bg[i]! * (1 - fg[3]! / 255));
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const [a, b] = [lum(mix), lum(bg.slice(0, 3))].sort((x, y) => y - x);
+    return (a! + 0.05) / (b! + 0.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});

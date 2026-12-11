@@ -6,6 +6,7 @@ import ProductCard from '../../components/ProductCard.astro';
 import Questions from '../../components/sections/Questions.astro';
 import { buttonVariants } from '../../components/ui/variants';
 import { byBestSelling } from '../../catalog/best-selling';
+import { backgroundUrl } from '../../lib/frame-svg';
 import { COLLECTIONS, type Collection, DESIGNS, collectionProducts } from '../../catalog/products';
 import { collectionCopy } from '../../catalog/copy';
 import { facetsFor } from '../../catalog/taxonomy';
@@ -29,6 +30,10 @@ const { collection } = Astro.props;
 // Shop All opens best selling first (catalog/best-selling.ts, set by hand for now).
 const products = collection.handle === 'all' ? byBestSelling(DESIGNS) : collectionProducts(collection.handle);
 // Shop all filters by who-it's-for group; a category by the people on it (docs/12 §4c).
+// The first row's card backgrounds sit inside SVG <image>s the preload scanner can't see;
+// naming them up front, and drawing those four eagerly (a phone shows two rows), brings
+// the largest paint forward (Lighthouse, 2026-12-10).
+const firstBackgrounds = [...new Set(products.slice(0, 4).map((p) => backgroundUrl(p.preset.backgroundId, 'card')))];
 const facets = facetsFor(products, collection.handle === 'all' ? 'group' : 'recipient');
 // Copy, FAQ and sibling links below the grid (docs/12-serp-leadership.md §5).
 const copy = collectionCopy(collection.handle);
@@ -49,12 +54,12 @@ const jsonLd: object[] = [
   },
 ];
 ---
-<Layout title={`${collection.seoTitle} | ButterLu`} description={collection.seoDescription} jsonLd={jsonLd}>
+<Layout title={`${collection.seoTitle} | ButterLu`} description={collection.seoDescription} jsonLd={jsonLd} preloadImages={firstBackgrounds}>
   <h1 class="text-2xl md:text-3xl">{collection.name}</h1>
   <p class="mt-2 max-w-[60ch] text-muted-foreground">{collection.intro}</p>
   <section aria-label="Designs" class="mt-6">
     <FilterBar facets={facets} total={products.length} />
-    <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{products.map((p, i) => <ProductCard product={p} headingLevel="h2" eager={i < 2} />)}</ul>
+    <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{products.map((p, i) => <ProductCard product={p} headingLevel="h2" eager={i < 4} />)}</ul>
     {/* Applies a menu link's filter before first paint, so the full grid doesn't flash. filters.ts takes over once loaded. */}
     <script is:inline>
       (() => {

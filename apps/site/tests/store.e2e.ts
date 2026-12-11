@@ -841,3 +841,12 @@ test('in the paper look, words read in the serif and controls in the sans, with 
   expect((await face('[data-form] input[type="text"]')).family).toBe('Inter Variable');
   expect((await face('[data-form] label')).family).toBe('Inter Variable');
 });
+
+test('a category names its first row of card backgrounds up front and draws them at once', async ({ app }) => {
+  const html = await (await fetch(new URL('/collections/grandparent-frames', app.baseUrl))).text();
+  const preloaded = [...html.matchAll(/<link rel="preload" href="(\/backgrounds\/card\/[^"]+)" as="image"/g)].map((m) => m[1]);
+  expect(preloaded.length).toBeGreaterThan(0);
+  expect(preloaded.length).toBeLessThanOrEqual(4);
+  // Each is drawn straight away (href), not waiting for the lazy loader (data-href).
+  for (const href of preloaded) expect(new RegExp(`<image[^>]* href="${href}"`).test(html)).toBe(true);
+});

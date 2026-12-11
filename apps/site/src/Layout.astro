@@ -23,8 +23,10 @@ interface Props {
   canonicalPath?: string;
   /** A wider page at the header's width (the homepage and product pages in the paper look). */
   wide?: boolean;
+  /** Images the first screen draws from inside an SVG, which the browser finds late. */
+  preloadImages?: string[];
 }
-const { title, description, jsonLd = [], noindex = false, image, ogType = 'website', canonicalPath, wide = false } = Astro.props;
+const { title, description, jsonLd = [], noindex = false, image, ogType = 'website', canonicalPath, wide = false, preloadImages = [] } = Astro.props;
 // The Rifle Paper inspired restyle (src/lib/flags.ts); off, the site looks as it did.
 const paper = flag('paper-look');
 // With build.format 'file', Astro.url.pathname is the output file at build time
@@ -84,6 +86,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
     {paper && <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />}
     <!-- Playfair is the frames' default font, so card previews want it early too. -->
     <link rel="preload" href="/fonts/playfair-display-bold.woff2" as="font" type="font/woff2" crossorigin />
+    {preloadImages.map((href) => <link rel="preload" href={href} as="image" type="image/webp" />)}
     <!-- Filter chips need script (components/FilterBar.astro); without it the full grid shows. -->
     <noscript><style>[data-filters], [data-ideas], [data-side-adds] { display: none; }</style></noscript>
     {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}

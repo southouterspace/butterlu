@@ -63,6 +63,8 @@ export interface Occasion {
   collection?: string;
   /** The drawing on its home card (src/catalog/illustrations.ts). */
   illustration?: IllustrationKey;
+  /** A holiday on the calendar. The paper look's home grid shows these apart, three across. */
+  holiday?: true;
 }
 
 /** Menu order. Group keys and recipient keys share one namespace in ?for=. */
@@ -124,10 +126,10 @@ const ALL_OCCASIONS: Occasion[] = [
   { key: 'baptism', label: 'Baptisms & Christenings', collection: 'godparent-frames', illustration: 'baptism' },
   { key: 'wedding', label: 'Weddings', collection: 'wedding-thank-you-frames', illustration: 'wedding' },
   { key: 'engagement', label: 'Engagements', illustration: 'engagement' },
-  { key: 'christmas', label: 'Christmas', illustration: 'christmas' },
+  { key: 'christmas', label: 'Christmas', illustration: 'christmas', holiday: true },
   { key: 'birthday', label: 'Birthdays', illustration: 'birthday' },
-  { key: 'mothers-day', label: 'Mother’s Day', illustration: 'mothers-day' },
-  { key: 'fathers-day', label: 'Father’s Day', illustration: 'fathers-day' },
+  { key: 'mothers-day', label: 'Mother’s Day', illustration: 'mothers-day', holiday: true },
+  { key: 'fathers-day', label: 'Father’s Day', illustration: 'fathers-day', holiday: true },
   { key: 'baby-shower', label: 'Baby Showers', illustration: 'baby-shower' },
   // Only a pet design so far; rename to "In memory" when other memorial designs exist.
   { key: 'memorial', label: 'Pet Memorials', collection: 'pet-loss-memorial', illustration: 'pet-memorial' },

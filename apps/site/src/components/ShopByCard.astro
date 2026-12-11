@@ -22,6 +22,6 @@ const { href, label } = Astro.props;
     class={paper ? 'group flex h-full flex-col gap-2 border border-border bg-background p-2 text-center font-heading text-base tracking-[0.015em] text-foreground no-underline transition-colors hover:border-foreground sm:gap-3 sm:p-3 sm:text-lg' : 'group flex h-full flex-col gap-2 rounded-4xl bg-muted/60 p-2 text-center text-sm font-medium text-foreground no-underline transition-colors hover:bg-muted sm:gap-3 sm:p-3 sm:text-base'}
   >
     {SHOW_PLACEHOLDERS && <ImagePlaceholder ratio="1 / 1" class={paper ? 'border-0 bg-band' : 'rounded-3xl'} iconClass="size-6" />}
-    <span class="px-1 pb-1 group-hover:underline group-hover:decoration-1 underline-offset-4">{label}</span>
+    <span class={paper ? 'px-1 pb-1 [overflow-wrap:anywhere] hyphens-auto group-hover:underline group-hover:decoration-1 underline-offset-4' : 'px-1 pb-1 group-hover:underline group-hover:decoration-1 underline-offset-4'}>{label}</span>
   </a>
 </li>

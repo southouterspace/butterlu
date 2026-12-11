@@ -38,6 +38,8 @@ const jsonLd = [
   },
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'ButterLu', url: Astro.site?.href },
 ];
+const lifeEvents = OCCASIONS.filter((o) => !o.holiday);
+const holidays = OCCASIONS.filter((o) => o.holiday);
 ---
 <Layout wide={paper} title="Personalized Picture Frames and Keepsake Gifts | ButterLu" description="Personalized picture frames handcrafted in our Texas studio for grandparents, godparents, weddings, new babies and pet memorials. See it before you buy." jsonLd={jsonLd} image={{ src: `/products/${hero.handle}.jpg`, width: 1200, height: 1200, alt: hero.name }}>
   {/* The top of the homepage is Asli's page components (src/catalog/pages.json),
@@ -67,10 +69,27 @@ const jsonLd = [
     <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
       {MENU_GROUPS.map((g) => <ShopByCard href={groupHref(g)} label={g.label} />)}
     </ul>
-    <h3 class={paper ? 'mt-10 mb-4 text-center text-xl' : 'mt-8 mb-3 text-base font-medium'}>Or by Occasion</h3>
-    <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
-      {OCCASIONS.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} />)}
-    </ul>
+    <h3 id="by-occasion" class={paper ? 'mt-10 mb-4 text-center text-xl' : 'mt-8 mb-3 text-base font-medium'}>{paper ? 'What’s the Occasion?' : 'Or by Occasion'}</h3>
+    {paper ? (
+      <>
+        {/* Life events two across on a phone so long names fit, holidays three across
+            (Justin, 2026-12-10). */}
+        {lifeEvents.length > 0 && (
+          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" aria-labelledby="by-occasion">
+            {lifeEvents.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} />)}
+          </ul>
+        )}
+        {holidays.length > 0 && (
+          <ul class="mt-3 grid grid-cols-3 gap-3 sm:mt-4 sm:gap-4" aria-label="Holidays">
+            {holidays.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} />)}
+          </ul>
+        )}
+      </>
+    ) : (
+      <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
+        {OCCASIONS.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} />)}
+      </ul>
+    )}
   </section>
 
   <div class={paper ? 'mt-16' : 'mt-14'}><FrameChoice /></div>

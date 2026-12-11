@@ -796,3 +796,29 @@ test('the unchosen shape reads at 4.5:1 or better on its track', async ({ app, b
   });
   expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
+
+test('in the paper look, the occasions sit two across on a phone and the holidays three, every name inside its card', async ({ app, browser, screen }) => {
+  if (!PAPER) return;
+  await browser.setViewport({ width: 390, height: 844 });
+  try {
+    await app.open('/');
+    await expect(screen.getByRole('heading', 'What’s the Occasion?')).toBeVisible();
+    const r = await browser.evaluate(async () => {
+      await document.fonts.ready;
+      const cols = (ul: Element) => new Set([...ul.children].map((li) => Math.round(li.getBoundingClientRect().left))).size;
+      const life = document.querySelector('ul[aria-labelledby="by-occasion"]')!;
+      const holidays = document.querySelector('ul[aria-label="Holidays"]')!;
+      const spill = [...document.querySelectorAll<HTMLElement>('[data-shop-by-card]')]
+        .filter((a) => {
+          const box = a.getBoundingClientRect();
+          const text = a.querySelector('span:last-child')!.getBoundingClientRect();
+          return text.left < box.left - 0.5 || text.right > box.right + 0.5 || a.scrollWidth > a.clientWidth;
+        })
+        .map((a) => a.textContent?.trim());
+      return { life: cols(life), holidays: cols(holidays), names: [...holidays.querySelectorAll('a')].map((a) => a.textContent?.trim()), spill };
+    });
+    expect(r).toEqual({ life: 2, holidays: 3, names: ['Christmas', 'Mother’s Day', 'Father’s Day'], spill: [] });
+  } finally {
+    await browser.setViewport({ width: 1280, height: 800 });
+  }
+});

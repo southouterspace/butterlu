@@ -95,7 +95,7 @@ test("Who It’s For uses Asli's labels and keeps weddings under Occasion", asyn
   expect(occasions.includes('href="/collections/wedding-thank-you-frames"')).toBe(true);
   const phone = html.slice(html.indexOf('id="site-menu"'));
   const tiles = html.slice(html.indexOf('id="for-who"'));
-  for (const list of [phone.slice(0, phone.indexOf('Occasion')), tiles.slice(0, tiles.indexOf('Or by Occasion'))]) {
+  for (const list of [phone.slice(0, phone.indexOf('Occasion')), tiles.slice(0, tiles.indexOf('id="by-occasion"'))]) {
     expect(list.includes('Pet Memorial Gifts')).toBe(true);
     expect(list.includes('Couples')).toBe(false);
     expect(list.includes('>Weddings<')).toBe(false);
@@ -109,8 +109,8 @@ test("Who It’s For uses Asli's labels and keeps weddings under Occasion", asyn
 test('Home shop-by cards are a picture block and a title, one link each, with no drawings', async ({ app }) => {
   const html = await (await fetch(new URL('/', app.baseUrl))).text();
   const section = html.slice(html.indexOf('id="for-who"'), html.indexOf('</section>', html.indexOf('id="for-who"')));
-  const who = section.slice(0, section.indexOf('Or by Occasion'));
-  const occasions = section.slice(section.indexOf('Or by Occasion'));
+  const who = section.slice(0, section.indexOf('id="by-occasion"'));
+  const occasions = section.slice(section.indexOf('id="by-occasion"'));
   const cards = (s: string) => s.match(/<a [^>]*data-shop-by-card[\s\S]*?<\/a>/g) ?? [];
   // Six groups, no sub-links: Grandma and friends live in the header menu now.
   expect(cards(who).length).toBe(6);

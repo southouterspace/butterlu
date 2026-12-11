@@ -4,7 +4,7 @@
 // feedback, owner 2026-11-11). It sells the personalization, not the frame's shape or
 // options (owner, 2026-11-11); shape is a plain choice inside the editor, which the
 // button opens straight away.
-import { CREATE_HREF } from '../catalog/taxonomy';
+import { CREATE_PRODUCT_HREF } from '../catalog/taxonomy';
 import { buttonVariants } from './ui/variants';
 import { flag } from '../lib/flags';
 
@@ -20,5 +20,5 @@ const paper = flag('paper-look');
   <p class={paper ? 'mx-auto mt-2 mb-6 max-w-[60ch] font-serif text-base text-muted-foreground' : 'mt-1 mb-4 max-w-[60ch] text-sm text-muted-foreground'}>
     Your design, start to finish.
   </p>
-  <a class={buttonVariants({ size: 'lg' })} href={`${CREATE_HREF}/personalize`} data-personalize="create" data-handle={CREATE_HREF.split('/').pop()}>Create Your Own</a>
+  <a class={buttonVariants({ size: 'lg' })} href={`${CREATE_PRODUCT_HREF}/personalize`} data-personalize="create" data-handle={CREATE_PRODUCT_HREF.split('/').pop()}>Create Your Own</a>
 </section>

@@ -15,6 +15,8 @@ import { fontsReady, placementsInBrowser } from './measure';
 interface Config {
   handle: string;
   preset: FrameSpec;
+  /** Sides whose field stays open with no words in it (Create Your Own: top and bottom). */
+  openSides?: Side[];
 }
 
 export function mountCustomizer(root: HTMLElement) {
@@ -22,6 +24,10 @@ export function mountCustomizer(root: HTMLElement) {
   const form = root.querySelector<HTMLFormElement>('[data-form]')!;
   const preview = root.querySelector<HTMLElement>('[data-preview]')!;
   const status = root.querySelector<HTMLElement>('[data-status]')!;
+  // The paper look keeps the status line for screen readers only and never greys out Add
+  // to Cart: a tap with no words points at the field instead (Justin, 2026-12-11).
+  const quiet = status.hasAttribute('data-status-quiet');
+  const openSides = new Set(config.openSides ?? []);
   const addButton = root.querySelector<HTMLButtonElement>('[data-add]')!;
   const backgroundNames = root.querySelectorAll<HTMLElement>('[data-background-name]');
   const backgroundThumb = root.querySelector<HTMLImageElement>('[data-bg-thumb]');
@@ -125,7 +131,7 @@ export function mountCustomizer(root: HTMLElement) {
       const row = sideRow(side);
       const add = sideAdd(side);
       if (!row || !add) continue;
-      if (value(`text-${side}`).trim() || (!anyWords && side === firstSide)) row.hidden = false;
+      if (value(`text-${side}`).trim() || openSides.has(side) || (!anyWords && side === firstSide)) row.hidden = false;
       else if (foldEmpty && !row.contains(document.activeElement)) row.hidden = true;
       add.hidden = !row.hidden;
     }
@@ -259,16 +265,36 @@ export function mountCustomizer(root: HTMLElement) {
     syncChrome();
     if ('errors' in spec) {
       current = null;
-      addButton.disabled = true;
-      status.textContent = spec.errors.includes('give text for at least one side')
-        ? 'Add words to at least one side.'
-        : `Check your design: ${spec.errors.join('; ')}`;
+      addButton.disabled = !quiet;
+      const noWords = spec.errors.length === 1 && spec.errors[0] === 'give text for at least one side';
+      // Quiet, a blank start says nothing until Add to Cart is tapped.
+      status.textContent = quiet && noWords ? '' : noWords ? 'Add words to at least one side.' : `Check your design: ${spec.errors.join('; ')}`;
+      // Quiet (paper look): a problem with a side's words shows under that side, as the
+      // status line is for screen readers only.
+      if (quiet) {
+        for (const err of spec.errors) {
+          const m = /^(top|right|bottom|left): (.*)$/.exec(err);
+          const el = m && root.querySelector<HTMLElement>(`[data-warn="${m[1]}"]`);
+          if (el) el.textContent = `${SIDE_LABEL[m![1] as Side]} ${m![2]}.`;
+        }
+      }
+      // Quiet: with no words yet the preview still follows shape and background.
+      if (quiet && noWords) {
+        const shape = value('shape') as FrameSpec['shape'];
+        const backgroundId = value('background') as FrameSpec['backgroundId'];
+        const backgroundFit = shopperFit(config.preset, shape, backgroundId);
+        draw({ shape, backgroundId, sides: {}, ...(backgroundFit ? { backgroundFit } : {}) } as FrameSpec);
+      }
       return;
     }
     current = spec;
     addButton.disabled = false;
     // A message that outlives redraws (added to cart) waits for the next edit.
     if (!status.dataset.kind) status.textContent = '';
+    draw(spec);
+  }
+
+  function draw(spec: FrameSpec) {
     const placements = placementsInBrowser(spec);
     wantedBackground = spec.backgroundId;
     if (ready.has(spec.backgroundId)) shownBackground = spec.backgroundId;
@@ -453,7 +479,21 @@ export function mountCustomizer(root: HTMLElement) {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     render();
-    if (!current) return;
+    if (!current) {
+      // Quiet: say it under the first open field and put the cursor there.
+      if (quiet) {
+        // The side whose words have a problem (written under it by render), else the
+        // first open field with a note that words are needed.
+        const flagged = SIDES.find((side) => root.querySelector(`[data-warn="${side}"]`)?.textContent);
+        const input = flagged ? (field(`text-${flagged}`) as HTMLInputElement) : firstOpenInput();
+        if (!flagged) {
+          const warn = root.querySelector<HTMLElement>(`[data-warn="${input.id.replace('text-', '')}"]`);
+          if (warn) warn.textContent = 'Add your words to at least one side.';
+        }
+        input.focus();
+      }
+      return;
+    }
     // Quantity is set in the cart; adding here is one tap.
     addToCart(config.handle, current, 1);
     track('add_to_cart', { d: snapshot() === original ? 'as_designed' : 'customized' });

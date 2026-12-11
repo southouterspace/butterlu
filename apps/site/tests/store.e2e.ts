@@ -251,8 +251,16 @@ test('the customizer previews new words and refuses a frame with none', async ({
   await expect(screen.getByRole('button', 'Add Text to the Right Side')).toBeHidden();
   await screen.getByRole('button', 'Add Text to the Left Side').click();
   for (const side of ['Top', 'Right', 'Bottom', 'Left']) await screen.getByRole('textbox', new RegExp(`^${side}`)).fill('');
-  await expect(screen.getByRole('status').getByText('Add words to at least one side.')).toBeVisible();
-  await expect(screen.getByRole('button', /^Add to Cart/)).toBeDisabled();
+  if (PAPER) {
+    // The paper look keeps Add to Cart live and shows no status line over it (Justin,
+    // 2026-12-11); a tap with no words says so under the field and puts the cursor there.
+    await screen.getByRole('button', /^Add to Cart/).click();
+    await expect(screen.getByText('Add your words to at least one side.')).toBeVisible();
+    await expect(top).toBeFocused();
+  } else {
+    await expect(screen.getByRole('status').getByText('Add words to at least one side.')).toBeVisible();
+    await expect(screen.getByRole('button', /^Add to Cart/)).toBeDisabled();
+  }
 
   if (PAPER) {
     // The paper look resets one side from inside its field (Justin, 2026-12-10).
@@ -267,6 +275,7 @@ test('the customizer previews new words and refuses a frame with none', async ({
     await expect(screen.getByRole('button', /^Add to Cart/)).toBeEnabled();
     // Starting over folds the empty sides away again.
     await expect(screen.getByRole('textbox', /^Right/)).toBeHidden();
+    await expect(screen.getByRole('textbox', /^Left/)).toBeHidden();
     await expect(screen.getByRole('button', 'Add Text to the Right Side')).toBeVisible();
   }
 });
@@ -970,4 +979,60 @@ test('a holiday is promoted in its season: the bar names it and its card moves f
   // On the last day to order it says so.
   await app.open('/?on=2027-04-22');
   await expect(screen.getByRole('link', /Mother’s Day is .*Last day to order/)).toBeVisible();
+});
+
+test('in the paper look, Create Your Own opens a blank editor: Top and Bottom open, sides folded, no ideas, no box round Add to Cart', async ({ app, browser, screen }) => {
+  if (!PAPER) return;
+  const BLANK = '/products/personalized-picture-frame/personalize';
+  await browser.setViewport({ width: 1440, height: 900 });
+  try {
+    await app.open('/');
+    // Every Create Your Own link goes straight to the editor.
+    const hrefs = await browser.evaluate(() => [...document.querySelectorAll('a')].filter((a) => a.textContent!.trim() === 'Create Your Own').map((a) => a.getAttribute('href')));
+    expect(hrefs.length).toBeGreaterThan(0);
+    expect(new Set(hrefs)).toEqual(new Set([BLANK]));
+    await app.open(BLANK);
+    await expect(screen.getByRole('textbox', /^Top/)).toHaveValue('');
+    await expect(screen.getByRole('textbox', /^Bottom/)).toHaveValue('');
+    await expect(screen.getByRole('textbox', /^Top/)).toBeVisible();
+    await expect(screen.getByRole('textbox', /^Bottom/)).toBeVisible();
+    await expect(screen.getByRole('textbox', /^Right/)).toBeHidden();
+    await expect(screen.getByRole('textbox', /^Left/)).toBeHidden();
+    await expect(screen.getByRole('button', 'Add Text to the Right Side')).toBeVisible();
+    await expect(screen.getByRole('button', 'Add Text to the Left Side')).toBeVisible();
+    await expect(screen.getByRole('combobox', 'Wording Ideas')).toHaveCount(0);
+    await expect(screen.getByRole('button', /^Reset the/)).toHaveCount(0);
+    // No card round the button and no words over it.
+    const bar = await browser.evaluate(() => {
+      const box = document.querySelector('[data-add]')!.parentElement!;
+      const cs = getComputedStyle(box);
+      return { shadow: cs.boxShadow, position: cs.position, statusSrOnly: document.querySelector('[data-status]')!.classList.contains('sr-only') };
+    });
+    expect(bar).toEqual({ shadow: 'none', position: 'static', statusSrOnly: true });
+    // A blank start is not a draft.
+    await new Promise((r) => setTimeout(r, 800));
+    expect(await browser.evaluate(() => localStorage.getItem('butterlu.draft.v1:personalized-picture-frame'))).toBe(null);
+    // With no words the preview still follows the shape, and Add to Cart points at Top.
+    const outline = () => browser.evaluate(() => document.querySelector('[data-preview] svg')!.innerHTML.length);
+    const before = await outline();
+    await screen.getByText('Rounded').click();
+    expect(await outline()).not.toBe(before);
+    expect(await browser.evaluate(() => [...document.querySelectorAll('[data-preview] svg text')].map((t) => t.textContent))).toEqual(['Your 4×6 photo']);
+    await screen.getByRole('button', /^Add to Cart/).click();
+    await expect(screen.getByText('Add your words to at least one side.')).toBeVisible();
+    await expect(screen.getByRole('textbox', /^Top/)).toBeFocused();
+    // Words that can't print are named under their side.
+    await screen.getByRole('textbox', /^Bottom/).fill('Home\u007fSweet');
+    await expect(screen.getByText(/^Bottom contains characters that cannot print/)).toBeVisible();
+    await screen.getByRole('button', /^Add to Cart/).click();
+    await expect(screen.getByRole('textbox', /^Bottom/)).toBeFocused();
+    await screen.getByRole('textbox', /^Bottom/).fill('');
+    // Words typed into the blank frame show in the preview and the frame goes in the cart.
+    await screen.getByRole('textbox', /^Top/).fill('Our Little Nest');
+    await expect(screen.getByRole('img', 'Preview of your frame').getByText('Our Little Nest')).toBeVisible();
+    await screen.getByRole('button', /^Add to Cart/).click();
+    await expect(screen.getByRole('link', 'View Cart & Check Out')).toBeVisible();
+  } finally {
+    await browser.setViewport({ width: 1280, height: 800 });
+  }
 });

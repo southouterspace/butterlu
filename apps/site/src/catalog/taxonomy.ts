@@ -9,6 +9,7 @@
 import { COLLECTIONS, DESIGNS, FRAMES, type Product, collectionProducts, isFrame } from './products';
 import { type IllustrationKey, isIllustration } from './illustrations';
 import { DEFAULT_SEASONS, type Season } from './seasons';
+import { flag } from '../lib/flags';
 
 export type RecipientKey =
   | 'grandma'
@@ -231,7 +232,11 @@ export const OCCASIONS: Occasion[] = ALL_OCCASIONS.filter((o) => DESIGNS.some((p
 /** A group that shares its page with another opens it filtered to its one person. */
 const sharesPage = (g: RecipientGroup) => RECIPIENT_GROUPS.some((o) => o !== g && o.collection === g.collection);
 /** "Create your own frame": the plain frame the editor opens on. Shape is a choice there. */
-export const CREATE_HREF = `/products/${FRAMES[0]!.handle}`;
+/** The plain frame's page. */
+export const CREATE_PRODUCT_HREF = `/products/${FRAMES[0]!.handle}`;
+/** Where Create Your Own goes. In the paper look it opens the blank editor directly
+ * (Justin, 2026-12-11); otherwise the plain frame's page. */
+export const CREATE_HREF = flag('paper-look') ? `${CREATE_PRODUCT_HREF}/personalize` : CREATE_PRODUCT_HREF;
 
 export const groupHref = (g: RecipientGroup) =>
   sharesPage(g) ? `/collections/${g.collection}?for=${g.children[0]!.key}` : `/collections/${g.collection}`;

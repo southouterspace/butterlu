@@ -24,24 +24,34 @@ interface Props {
   product: Product;
 }
 const { product } = Astro.props;
-const preset = product.preset;
-const svg = frameSvg(preset, placementsAtBuild(preset), { idPrefix: 'pdp', label: `${product.name} preview` });
-const presetColor = Object.values(preset.sides).find((s) => s?.color)?.color ?? 'auto';
+const paper = flag('paper-look');
+// Create Your Own (the plain frame, paper look; Justin, 2026-12-11): the editor opens
+// with no words, Top and Bottom open to type in, the sides behind their add buttons,
+// and no wording ideas. The design's shape, background and fonts stay as the start.
+const blank = paper && product.kind === 'frame';
+const design = product.preset;
+// Blank keeps each side's font and rotation, so the draft and analytics baselines and
+// the words the shopper types match the design; only the text is gone.
+const preset = blank ? { ...design, sides: Object.fromEntries(Object.entries(design.sides).map(([k, v]) => [k, { ...v, text: '' }])) } : design;
+const drawn = blank ? { ...design, sides: {} } : design;
+const svg = frameSvg(drawn, placementsAtBuild(drawn), { idPrefix: 'pdp', label: `${product.name} preview` });
+// Sides that stay open with no words in them (the rest fold to an add button).
+const openSides: (typeof SIDES)[number][] = blank ? ['top', 'bottom'] : [];
+const presetColor = Object.values(product.preset.sides).find((s) => s?.color)?.color ?? 'auto';
 const presetBackground = BACKGROUNDS.find((b) => b.id === preset.backgroundId)!;
 const shapeName = { 'rounded-rectangle': 'Rounded', scalloped: 'Scalloped' } as const;
 // Only the sides need a hint: their text runs up or down.
 const sideHelp: Partial<Record<(typeof SIDES)[number], string>> = { left: 'Reads upward', right: 'Reads downward' };
 const fontName = (id: string) => FONTS.find((f) => f.id === id)?.name.replace(/ (Bold|SemiBold)$/, '') ?? id;
-const usedFonts = [...new Set(SIDES.flatMap((s) => (preset.sides[s] ? [fontName(preset.sides[s]!.fontId)] : [])))];
+const usedFonts = [...new Set(SIDES.flatMap((s) => (design.sides[s] ? [fontName(design.sides[s]!.fontId)] : [])))];
 const colorName = presetColor === 'auto' ? 'Best for the Background' : (TEXT_COLORS.find((c) => c.hex === presetColor)?.name ?? presetColor);
 const groups = groupedBackgrounds();
 const pickerId = `bg-picker-${product.handle}`;
-const config = { handle: product.handle, preset };
+const config = { handle: product.handle, preset, openSides };
 const price = formatPrice(product.priceCents);
 // Wording ideas load into the text fields with one tap; the frame stays the same product.
-const ideas: Idea[] = productIdeas(product.handle);
+const ideas: Idea[] = blank ? [] : productIdeas(product.handle);
 // The paper look offers the ideas as one dropdown instead of a strip of drawings (Justin, 2026-12-10).
-const paper = flag('paper-look');
 const ideaLabel = (i: Idea) => SIDES.flatMap((s) => (i[s] ? [i[s]] : [])).join(' · ');
 // Each idea drawn as a small frame in the preset's shape, background and fonts, the way
 // the script would set it, so the shopper sees where the words go before trying one.
@@ -113,7 +123,7 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
           Without script nothing can be added to the cart, so nothing is lost by the fold. */}
       <div class="grid gap-3">
         {SIDES.map((side) => (
-          <div class="grid gap-1.5" data-side-row={side} hidden={!preset.sides[side]?.text}>
+          <div class="grid gap-1.5" data-side-row={side} hidden={!preset.sides[side]?.text && !openSides.includes(side)}>
             <div class="flex items-baseline gap-1.5">
               <label for={`text-${side}`} class="text-sm font-medium">{SIDE_LABEL[side]}</label>
               {sideHelp[side] && <span class="text-sm text-muted-foreground"><span aria-hidden="true">· </span><span id={`help-${side}`}>{sideHelp[side]}</span></span>}
@@ -122,10 +132,10 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
               /* The paper look's input group: the reset sits inside the field and brings back
                  the design's words for this side (Justin, 2026-12-10). Shown once they change. */
               <div class="relative">
-                <input id={`text-${side}`} name={`text-${side}`} type="text" maxlength={MAX_SIDE_CHARS} autocomplete="off" enterkeyhint="done" value={preset.sides[side]?.text ?? ''} aria-describedby={[sideHelp[side] ? `help-${side}` : '', `example-${side}`, `warn-${side}`].filter(Boolean).join(' ')} class={cn(inputClass, 'pr-11')} />
-                <button type="button" class="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset" aria-label={`Reset the ${SIDE_LABEL[side]} Words to Our Design`} title="Reset to our design" data-side-reset={side} hidden>
+                <input id={`text-${side}`} name={`text-${side}`} type="text" maxlength={MAX_SIDE_CHARS} autocomplete="off" enterkeyhint="done" value={preset.sides[side]?.text ?? ''} aria-describedby={[sideHelp[side] ? `help-${side}` : '', `example-${side}`, `warn-${side}`].filter(Boolean).join(' ')} class={cn(inputClass, !blank && 'pr-11')} />
+                {!blank && <button type="button" class="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset" aria-label={`Reset the ${SIDE_LABEL[side]} Words to Our Design`} title="Reset to our design" data-side-reset={side} hidden>
                   <Icon name="rotate-ccw" class="size-4" />
-                </button>
+                </button>}
               </div>
             ) : (
               <input id={`text-${side}`} name={`text-${side}`} type="text" maxlength={MAX_SIDE_CHARS} autocomplete="off" enterkeyhint="done" value={preset.sides[side]?.text ?? ''} aria-describedby={[sideHelp[side] ? `help-${side}` : '', `example-${side}`, `warn-${side}`].filter(Boolean).join(' ')} class={inputClass} />
@@ -137,9 +147,9 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
       </div>
       {/* Shown from the first paint when a side is folded, as the script will show it, so
           nothing below jumps; Layout hides it in noscript. */}
-      <div class="mt-3 flex flex-wrap gap-2" data-side-adds hidden={SIDES.every((s) => !!preset.sides[s]?.text)}>
+      <div class="mt-3 flex flex-wrap gap-2" data-side-adds hidden={SIDES.every((s) => !!preset.sides[s]?.text || openSides.includes(s))}>
         {SIDES.map((side) => (
-          <button type="button" class={buttonVariants({ variant: 'outline', size: 'sm' })} aria-controls={`text-${side}`} data-side-add={side} hidden={!!preset.sides[side]?.text}>
+          <button type="button" class={buttonVariants({ variant: 'outline', size: 'sm' })} aria-controls={`text-${side}`} data-side-add={side} hidden={!!preset.sides[side]?.text || openSides.includes(side)}>
             <Icon name="plus" /><span class="sr-only">Add Text to the </span>{SIDE_LABEL[side]} Side
           </button>
         ))}
@@ -216,7 +226,7 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
           <div class="grid gap-1.5" data-font-row={side} hidden={!preset.sides[side]?.text}>
             <label for={`font-${side}`} class="text-sm font-medium">{SIDE_LABEL[side]} Font</label>
             <select id={`font-${side}`} name={`font-${side}`} class={nativeSelectClass}>
-              {FONTS.map((f) => <option value={f.id} selected={(preset.sides[side]?.fontId ?? 'playfair-display-bold') === f.id}>{fontName(f.id)}</option>)}
+              {FONTS.map((f) => <option value={f.id} selected={(design.sides[side]?.fontId ?? 'playfair-display-bold') === f.id}>{fontName(f.id)}</option>)}
             </select>
           </div>
         ))}
@@ -240,8 +250,12 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
          on phones. Zero height; its negative margin cancels the column gap it adds. -->
     <div class="bar-mark -mb-6" aria-hidden="true"></div>
     <!-- Always in reach: the frame is buyable as designed. A bar on phones, a floating card from md up. -->
-    <div class="sticky bottom-0 z-20 -mx-4 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:bottom-4 md:mx-0 md:rounded-4xl md:border-0 md:p-3 md:shadow-lg md:ring-1 md:ring-foreground/5">
-      <p class="text-sm font-medium [&:not(:empty)]:mb-2 [&_a]:underline" role="status" aria-live="polite" data-status></p>
+    {/* The paper look drops the card around Add to Cart from md up and keeps the status
+        line for screen readers only (Justin, 2026-12-11); a phone keeps the bar. */}
+    <div class={paper
+      ? 'sticky bottom-0 z-20 -mx-4 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none'
+      : 'sticky bottom-0 z-20 -mx-4 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:bottom-4 md:mx-0 md:rounded-4xl md:border-0 md:p-3 md:shadow-lg md:ring-1 md:ring-foreground/5'}>
+      <p class={paper ? 'sr-only' : 'text-sm font-medium [&:not(:empty)]:mb-2 [&_a]:underline'} role="status" aria-live="polite" data-status data-status-quiet={paper ? '' : undefined}></p>
       <button type="submit" class={cn(buttonVariants({ size: 'xl' }), 'w-full')} data-add>Add to Cart · {price}</button>
       {/* After an add the shopper stays here; the next step is checkout, not the product page. */}
       <a href="/cart" class={cn(buttonVariants({ size: 'xl' }), 'w-full')} data-added hidden>View Cart & Check Out</a>

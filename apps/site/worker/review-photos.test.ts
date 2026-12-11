@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Env } from './env';
-import { serveReviewPhoto } from './review-photos';
+import { putReviewPhoto, serveReviewPhoto } from './review-photos';
 
 const stored = new Map([['card/0123456789abcdef.webp', new Uint8Array([1, 2, 3])]]);
 const obj = (key: string) => {
@@ -34,5 +34,31 @@ describe('serveReviewPhoto', () => {
     expect((await get('/review-photos/full/0123456789abcdef.webp')).status).toBe(404);
     expect((await get('/review-photos/card/../x.webp')).status).toBe(404);
     expect((await get('/review-photos/card/0123456789abcdef.webp', undefined, {} as Env)).status).toBe(404);
+  });
+});
+
+describe('putReviewPhoto', () => {
+  const puts: string[] = [];
+  const e = { REVIEW_PHOTOS: { head: async (k: string) => (puts.includes(k) ? {} : null), put: async (k: string) => void puts.push(k) }, REVIEW_PHOTOS_UPLOAD_KEY: 's3cret' } as unknown as Env;
+  const put = (auth: string | null, env = e, type = 'image/webp') =>
+    putReviewPhoto(
+      new Request('https://shop.test/review-photos/full/0123456789abcdef.webp', {
+        method: 'PUT',
+        body: new Uint8Array([1]),
+        headers: { 'Content-Type': type, ...(auth ? { Authorization: auth } : {}) },
+      }),
+      env,
+    );
+  test('stores with the right secret', async () => {
+    expect((await put('Bearer s3cret')).status).toBe(204);
+    expect(puts).toEqual(['full/0123456789abcdef.webp']);
+    expect((await put('Bearer s3cret')).status).toBe(409);
+  });
+  test('refuses a wrong or missing secret, other types, and is a 404 without the secret set', async () => {
+    expect((await put('Bearer nope')).status).toBe(403);
+    expect((await put(null)).status).toBe(403);
+    expect((await put('Bearer s3cret', e, 'image/png')).status).toBe(415);
+    expect((await put('Bearer s3cret', { REVIEW_PHOTOS: e.REVIEW_PHOTOS } as Env)).status).toBe(404);
+    expect(puts.length).toBe(1);
   });
 });

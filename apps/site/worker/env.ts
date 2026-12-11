@@ -38,6 +38,8 @@ export interface Env {
   PATTERN_FILES?: R2Bucket;
   /** Customer photos from Etsy reviews (review-photos.ts), an R2 bucket. Without it /review-photos/* is a 404. */
   REVIEW_PHOTOS?: R2Bucket;
+  /** Secret for PUT /review-photos/* (scripts/upload-review-photos.mjs). Unset: uploads are a 404. */
+  REVIEW_PHOTOS_UPLOAD_KEY?: string;
   /** Fine-grained GitHub token (Contents read and write on this repo) for Publish. Not used until the catalog handover. */
   GITHUB_CATALOG_TOKEN?: string;
 }

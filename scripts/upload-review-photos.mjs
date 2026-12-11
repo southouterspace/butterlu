@@ -7,47 +7,39 @@
 // The originals are <transactionId>.jpg, as `scripts/etsy-export-reviews.mjs --photos`
 // writes them. Each becomes full/<id>.webp (at most 1600 px) and card/<id>.webp (480 px
 // square), where <id> is the first 16 hex of sha256(transactionId): the site shows no
-// Etsy ids. Needs CLOUDFLARE_API_TOKEN with Workers R2 Storage Write on the Butterlu account.
+// Etsy ids. It PUTs through the stage Worker (its R2 binding can write; the session's API
+// token can't), so it needs REVIEW_PHOTOS_UPLOAD_KEY, the Worker secret of that name.
+// REVIEW_PHOTOS_SITE overrides the stage URL.
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
-const ACCOUNT = '5fa9365455451e1db238dedb838fc9ff';
-const BUCKET = 'butterlu-review-photos';
+const SITE = process.env.REVIEW_PHOTOS_SITE ?? 'https://butterlu-site-stage.butterlu.workers.dev';
 const SIZES = {
   full: (s) => s.resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).webp({ quality: 75 }),
   card: (s) => s.resize({ width: 480, height: 480, fit: 'cover' }).webp({ quality: 70 }),
 };
 
 const dir = process.argv[2];
-const { CLOUDFLARE_API_TOKEN } = process.env;
-if (!dir || !CLOUDFLARE_API_TOKEN) {
-  console.error('usage: CLOUDFLARE_API_TOKEN=... node scripts/upload-review-photos.mjs <dir>');
+const { REVIEW_PHOTOS_UPLOAD_KEY } = process.env;
+if (!dir || !REVIEW_PHOTOS_UPLOAD_KEY) {
+  console.error('usage: REVIEW_PHOTOS_UPLOAD_KEY=... node scripts/upload-review-photos.mjs <dir>');
   process.exit(1);
 }
 const sharp = createRequire(new URL('../apps/site/package.json', import.meta.url))('sharp');
-const api = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/r2/buckets/${BUCKET}`;
-const auth = { Authorization: `Bearer ${CLOUDFLARE_API_TOKEN}` };
+const auth = { Authorization: `Bearer ${REVIEW_PHOTOS_UPLOAD_KEY}` };
 
 async function call(path, init = {}) {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(api + path, { ...init, headers: { ...auth, ...init.headers } });
-    if (res.ok) return res;
+    const res = await fetch(`${SITE}/review-photos/${path}`, { ...init, headers: { ...auth, ...init.headers } });
+    if (res.ok || res.status === 409) return res; // 409: already stored
     if ((res.status === 429 || res.status >= 500) && attempt < 4) {
       await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
       continue;
     }
     throw new Error(`${init.method ?? 'GET'} ${path} -> ${res.status} ${await res.text()}`);
   }
-}
-
-const existing = new Set();
-for (let cursor = ''; ; ) {
-  const page = await (await call(`/objects?per_page=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)).json();
-  for (const o of page.result) existing.add(o.key);
-  cursor = page.result_info?.cursor;
-  if (!page.result_info?.is_truncated || !cursor) break;
 }
 
 export const photoId = (transactionId) => createHash('sha256').update(String(transactionId)).digest('hex').slice(0, 16);
@@ -60,13 +52,13 @@ for (let i = 0; i < ids.length; i += 6) {
       const src = readFileSync(join(dir, `${id}.jpg`));
       for (const [size, fn] of Object.entries(SIZES)) {
         const key = `${size}/${photoId(id)}.webp`;
-        if (existing.has(key)) {
+        if ((await fetch(`${SITE}/review-photos/${key}`, { method: 'HEAD' })).ok) {
           skipped++;
           continue;
         }
         try {
           const body = await fn(sharp(src).rotate()).toBuffer();
-          await call(`/objects/${key}`, { method: 'PUT', body, headers: { 'Content-Type': 'image/webp' } });
+          await call(key, { method: 'PUT', body, headers: { 'Content-Type': 'image/webp' } });
           put++;
         } catch (e) {
           failed.push(`${key}: ${e.message}`);

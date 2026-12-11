@@ -33,11 +33,15 @@
   "d1_databases": [
     { "binding": "ORDERS", "database_name": "butterlu-orders-stage", "database_id": "ea59fb49-19d1-4d40-81fb-45399da9c6d8", "migrations_dir": "migrations" }
   ],
+  // Customer review photos (worker/review-photos.ts, scripts/upload-review-photos.mjs).
+  // Not inherited by env.production: production binds it when the owner releases reviews.
+  "r2_buckets": [{ "binding": "REVIEW_PHOTOS", "bucket_name": "butterlu-review-photos" }],
   "env": {
     "production": {
       "name": "butterlu-site",
       // No orders database in production yet: /admin stays a 404 there.
       "d1_databases": [],
+      "r2_buckets": [],
       "vars": { "RECOVERY_EMAILS": "log", "CHECKOUT_EXPIRES_HOURS": "2", "CHECKOUT_PROMO_CODES": "false", "BUTTERLU_ENV": "production" }
     }
   }

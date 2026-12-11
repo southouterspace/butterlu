@@ -11,6 +11,7 @@ import { flag } from '../src/lib/flags';
 
 // The environment under test decides the flag, as the build did (scripts/deploy.mjs sets BUTTERLU_ENV).
 const PAPER = flag('paper-look');
+const TWO_ROW = PAPER && flag('two-row-header');
 
 const PRODUCT = '/products/grandparent-pregnancy-announcement-frame';
 const EDITOR = `${PRODUCT}/personalize`;
@@ -59,6 +60,7 @@ test('the home page carries the riflepaperco-style components: quick links, prod
   expect(new Set(await tiles()).size).toBe(4);
   await browser.setViewport({ width: 1280, height: 900 });
   expect(new Set(await tiles()).size).toBe(2);
+  if (TWO_ROW) return; // The two-row header has its own test below.
   // Desktop header (Justin): the wordmark on the left, the nav centred in the same row, the cart on the right.
   const header = await browser.evaluate(() => {
     const box = (el: Element | null) => el?.getBoundingClientRect() ?? null;
@@ -697,18 +699,19 @@ test('in the paper look, the product page and the editor split 8/4 at the header
     ] as const) {
       await app.open(path);
       const m = await browser.evaluate(
-        ([l, r]) => {
+        ([l, r, first]) => {
           const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
-          const logo = box('header a[aria-label="ButterLu home"]');
+          const logo = box(first);
           const cart = box('header a[href="/cart"]');
           const a = box(l);
           const b = box(r);
           const svg = document.querySelector(`${l} svg`)!.getBoundingClientRect();
           return { logoLeft: logo.left, previewLeft: a.left, cartRight: cart.right, detailsRight: b.right, ratio: a.width / b.width, svgHeight: svg.height };
         },
-        [left, right],
+        // The header's left edge: the wordmark, or Shop by Occasion in the two-row header.
+        [left, right, TWO_ROW ? 'header button[popovertarget="menu-occasion"]' : 'header a[aria-label="ButterLu home"]'],
       );
-      // Edges line up with the wordmark and the cart (the cart link pulls 0.5rem into the gutter).
+      // Edges line up with the header's first item and the cart (the cart link pulls 0.5rem into the gutter).
       expect(Math.abs(m.previewLeft - m.logoLeft)).toBeLessThan(2);
       expect(Math.abs(m.detailsRight - m.cartRight)).toBeLessThan(10);
       expect(m.ratio).toBeGreaterThan(1.9);
@@ -834,7 +837,13 @@ test('in the paper look, everything reads in the one serif, light, with capitals
   // riflepaperco.com, measured 2026-12-10: one serif family, light, no sans anywhere.
   expect(await face('h1')).toEqual({ family: 'ButterLu Serif', weight: '300', upper: false });
   expect(await face('[data-shop-actions] p')).toEqual({ family: 'ButterLu Serif', weight: '300', upper: false });
-  expect(await face('header nav a')).toEqual({ family: 'ButterLu Serif', weight: '400', upper: true });
+  if (TWO_ROW) {
+    // Row one in small capitals, the Who It's For row in title case (riflepaperco.com).
+    expect(await face('header button[popovertarget="menu-occasion"]')).toEqual({ family: 'ButterLu Serif', weight: '400', upper: true });
+    expect(await face('header nav[aria-label="Shop"] a')).toEqual({ family: 'ButterLu Serif', weight: '400', upper: false });
+  } else {
+    expect(await face('header nav a')).toEqual({ family: 'ButterLu Serif', weight: '400', upper: true });
+  }
   expect((await face('[data-shop-actions] a[href$="/personalize"]')).upper).toBe(true);
   await app.open(EDITOR);
   expect((await face('[data-form] input[type="text"]')).family).toBe('ButterLu Serif');
@@ -851,4 +860,90 @@ test('a category names its first row of card backgrounds up front and draws them
   expect(preloaded.length).toBeLessThanOrEqual(4);
   // Each is drawn straight away (href), not waiting for the lazy loader (data-href).
   for (const href of preloaded) expect(new RegExp(`<image[^>]* href="${href}"`).test(html)).toBe(true);
+});
+
+test('the two-row header: occasion and about left, the wordmark centred, search and cart right, Who It’s For below with flyouts', async ({ app, browser, screen }) => {
+  if (!TWO_ROW) return;
+  await browser.setViewport({ width: 1440, height: 900 });
+  try {
+    await app.open('/');
+    const layout = await browser.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const mid = (r: DOMRect) => r.top + r.height / 2;
+      const occasion = box('header button[popovertarget="menu-occasion"]');
+      const about = box('header a[href="/pages/about"]');
+      const logo = box('header a[aria-label="ButterLu home"]');
+      const search = box('header button[popovertarget="site-search"]');
+      const cart = box('header a[href="/cart"]');
+      const nav = box('header nav[aria-label="Shop"] ul');
+      const width = document.documentElement.clientWidth;
+      const items = [...document.querySelectorAll('header nav[aria-label="Shop"] > ul > li')].map((li) => li.textContent!.trim());
+      return {
+        rowOne: [occasion, about, search, cart].every((r) => Math.abs(mid(r) - mid(logo)) < 8),
+        leftOrder: occasion.left < about.left && about.right < logo.left,
+        rightOrder: logo.right < search.left && search.right < cart.left,
+        logoCentre: Math.round(logo.left + logo.width / 2 - width / 2),
+        navBelow: nav.top >= logo.bottom,
+        navCentre: Math.round(nav.left + nav.width / 2 - width / 2),
+        items,
+        quickLinks: getComputedStyle(document.querySelector('[data-section="quick-links"]')!).display,
+      };
+    });
+    expect(layout.rowOne).toBe(true);
+    expect(layout.leftOrder).toBe(true);
+    expect(layout.rightOrder).toBe(true);
+    expect(Math.abs(layout.logoCentre)).toBeLessThan(4);
+    expect(layout.navBelow).toBe(true);
+    expect(Math.abs(layout.navCentre)).toBeLessThan(4);
+    expect(layout.items).toEqual(['Grandparents', 'Godparents', 'Parents', 'Aunts & Uncles', 'New Baby', 'Pet Memorial Gifts', 'Create Your Own']);
+    // The nav row carries the quick links on desktop, so they are for phones only.
+    expect(layout.quickLinks).toBe('none');
+    // A group with people under it opens its flyout from the chevron, under the header.
+    const nav = screen.getByRole('navigation', 'Shop');
+    await expect(nav.getByRole('link', 'Grandparents')).toHaveAttribute('href', '/collections/grandparent-frames');
+    await nav.getByRole('button', 'More Grandparents').click();
+    const flyout = screen.getByRole('navigation', 'Grandparents');
+    await expect(flyout.getByRole('link', 'Grandma')).toHaveAttribute('href', '/collections/grandparent-frames?for=grandma');
+    await expect(flyout.getByText('Mimi, Nana, Gigi, Abuela')).toBeVisible();
+    expect(await browser.evaluate(() => document.querySelector('#menu-grandparents')!.getBoundingClientRect().top >= document.querySelector('header')!.getBoundingClientRect().bottom - 2)).toBe(true);
+    await browser.keyboard.press('Escape');
+    await expect(flyout.getByRole('link', 'Grandma')).toBeHidden();
+    // A mouse opens a flyout by hovering its item and closes it by leaving.
+    const openPanels = () => browser.evaluate(() => [...document.querySelectorAll(':popover-open')].map((p) => p.id));
+    await nav.getByRole('link', 'Godparents').hover();
+    await expect(screen.getByRole('navigation', 'Godparents').getByRole('link', 'Godmother')).toBeVisible();
+    await screen.getByRole('link', 'ButterLu home').hover();
+    await expect(screen.getByRole('navigation', 'Godparents').getByRole('link', 'Godmother')).toBeHidden();
+    // Passing over the nav leaves a panel the shopper clicked open.
+    await screen.getByRole('button', 'Shop by Occasion').click();
+    await nav.getByRole('link', 'Grandparents').hover();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(await openPanels()).toEqual(['menu-occasion']);
+    await browser.keyboard.press('Escape');
+    // Search: the field takes focus, filters as you type, and Enter opens the first match.
+    await screen.getByRole('button', 'Search').click();
+    expect(await browser.evaluate(() => document.activeElement?.id ?? null)).toBe('site-search-q');
+    await browser.keyboard.type('nana');
+    const results = screen.getByRole('list', 'Search results');
+    await expect(results.getByRole('link', /^Grandma/)).toBeVisible();
+    await expect(results.getByRole('link', /^Godparents/)).toBeHidden();
+    await browser.keyboard.type('zzz');
+    await expect(screen.getByText(/^No frames match that yet/)).toBeVisible();
+    // Enter opens the first match.
+    await browser.keyboard.press('Backspace');
+    await browser.keyboard.press('Backspace');
+    await browser.keyboard.press('Backspace');
+    await browser.keyboard.press('Enter');
+    await expect(screen.getByRole('heading', 'Grandparent Frames')).toBeVisible();
+    expect(await browser.evaluate(() => location.pathname)).toBe('/collections/grandparent-frames');
+    // On a phone row two is gone and the quick links take its place.
+    await browser.setViewport({ width: 390, height: 844 });
+    await app.open('/');
+    expect(await browser.evaluate(() => getComputedStyle(document.querySelector('header nav[aria-label="Shop"]')!).display)).toBe('none');
+    await expect(screen.getByRole('navigation', 'Quick links')).toBeVisible();
+    await expect(screen.getByRole('link', 'ButterLu home')).toBeVisible();
+    await expect(screen.getByRole('button', 'Search')).toBeVisible();
+  } finally {
+    await browser.setViewport({ width: 1280, height: 800 });
+  }
 });

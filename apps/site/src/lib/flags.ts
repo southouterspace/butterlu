@@ -22,6 +22,10 @@ export const FLAGS = {
   /** Store admin: Patterns & colours, the frame as one product with shape, pattern and colour
    * options (src/catalog/patterns.ts). Justin, 2026-12-10. */
   'pattern-variants': ['local', 'preview', 'stage'],
+  /** The paper look's two-row header, as riflepaperco.com's: Shop by Occasion and About on
+   * the left, the wordmark centred, Search and Cart on the right, and under them the Who
+   * It's For nav with flyouts, Create Your Own last. Needs paper-look. Justin, 2026-12-11. */
+  'two-row-header': ['local', 'preview', 'stage'],
 } as const satisfies Record<string, readonly Env[]>;
 export type Flag = keyof typeof FLAGS;
 

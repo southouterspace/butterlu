@@ -1,0 +1,80 @@
+---
+// Header search for the two-row header (flag two-row-header). The catalog is small (a few
+// dozen pages), so every page, group, person and occasion is in the panel already and a
+// short script filters it as the shopper types: no request, no search service.
+// Enter opens the first match.
+import { DESIGNS } from '../catalog/products';
+import { CREATE_HREF, MENU_GROUPS, OCCASIONS, groupHref, occasionHref, recipientHref } from '../catalog/taxonomy';
+import Icon from './ui/Icon.astro';
+
+interface Entry {
+  label: string;
+  href: string;
+  kind: string;
+  /** Extra words that find it (Grandma's Mimi and Nana). */
+  also?: string;
+  /** Shown before the shopper types. */
+  starter?: boolean;
+}
+const seen = new Set<string>();
+const entries: Entry[] = [
+  ...MENU_GROUPS.map((g) => ({ label: g.label, href: groupHref(g), kind: 'Who It’s For', also: g.children.map((r) => `${r.label} ${r.hint ?? ''}`).join(' '), starter: true })),
+  ...MENU_GROUPS.flatMap((g) => (g.children.length > 1 ? g.children.map((r) => ({ label: r.label, href: recipientHref(r), kind: g.label, also: r.hint })) : [])),
+  ...OCCASIONS.map((o) => ({ label: o.label, href: occasionHref(o), kind: 'Occasion' })),
+  ...DESIGNS.map((p) => ({ label: p.name, href: `/products/${p.handle}`, kind: 'Frame' })),
+  { label: 'Create Your Own', href: CREATE_HREF, kind: 'Your Own Words', also: 'blank custom personalized', starter: true },
+].filter((e) => !seen.has(`${e.label}|${e.href}`) && seen.add(`${e.label}|${e.href}`));
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').toLowerCase();
+---
+<div id="site-search" popover class="shop-panel search-panel">
+  <search>
+    <form action="/collections/all" data-site-search>
+      <label for="site-search-q" class="mb-3 block text-xs tracking-wide text-muted-foreground uppercase">Search Frames</label>
+      <div class="flex items-center gap-3 border-b border-foreground pb-2">
+        <Icon name="search" class="size-5 shrink-0 text-muted-foreground" />
+        <input id="site-search-q" type="search" autocomplete="off" autofocus placeholder="Grandma, baptism, wedding…" class="min-w-0 flex-1 bg-transparent font-serif text-xl outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none" aria-describedby="site-search-status" data-search-input />
+        <button type="button" class="-mr-2 inline-flex size-10 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none" popovertarget="site-search" popovertargetaction="hide" aria-label="Close search">
+          <Icon name="x" class="size-5" />
+        </button>
+      </div>
+      <p id="site-search-status" class="sr-only" aria-live="polite" data-search-status></p>
+    </form>
+    <ul class="scroll-fade-y mt-4 grid max-h-[min(24rem,55dvh)] gap-0.5 overflow-y-auto overscroll-contain sm:grid-cols-2 sm:gap-x-8" aria-label="Search results" data-search-results>
+      {entries.map((e) => (
+        <li data-terms={fold(`${e.label} ${e.kind} ${e.also ?? ''}`)} hidden={!e.starter} data-starter={e.starter ? '' : undefined}>
+          <a class="flex items-baseline justify-between gap-4 py-2 text-foreground no-underline hover:underline underline-offset-4" href={e.href}>
+            <span>{e.label}</span><span class="shrink-0 text-sm text-muted-foreground">{e.kind}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="mt-4 text-muted-foreground" hidden data-search-empty>No frames match that yet. <a class="text-foreground" href="/collections/all">Shop All Frames</a></p>
+  </search>
+</div>
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-site-search]');
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+  const items = [...document.querySelectorAll<HTMLLIElement>('[data-search-results] > li')];
+  const empty = document.querySelector<HTMLElement>('[data-search-empty]');
+  const status = document.querySelector<HTMLElement>('[data-search-status]');
+  const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').toLowerCase();
+  const visible = () => items.filter((li) => !li.hidden);
+  const filter = () => {
+    const words = fold(input!.value).split(/\s+/).filter(Boolean);
+    for (const li of items) li.hidden = words.length ? !words.every((w) => li.dataset.terms!.includes(w)) : !li.hasAttribute('data-starter');
+    const n = visible().length;
+    empty!.hidden = n > 0 || !words.length;
+    status!.textContent = words.length ? (n ? `${n} ${n === 1 ? 'match' : 'matches'}` : 'No matches') : '';
+  };
+  // The clear button and Escape-to-clear fire search, not always input.
+  input?.addEventListener('input', filter);
+  input?.addEventListener('search', filter);
+  form?.addEventListener('submit', (e) => {
+    // Enter with nothing typed goes nowhere.
+    if (!input!.value.trim()) return e.preventDefault();
+    const first = visible()[0]?.querySelector('a');
+    if (!first) return;
+    e.preventDefault();
+    location.href = first.href;
+  });
+</script>

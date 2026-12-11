@@ -4,13 +4,18 @@
 // shadcn scroll-fade on its edges (Justin's rule for anything that overflows); from md
 // up the links sit centred and wrap.
 import type { QuickLinksSection } from '../../catalog/pages';
+import { flag } from '../../lib/flags';
+import { cn } from '../ui/variants';
 
 interface Props {
   section: QuickLinksSection;
 }
 const { section: s } = Astro.props;
+// With the two-row header its nav row carries these links from lg up, so the row is for
+// phones and tablets only (Justin, 2026-12-11).
+const phoneOnly = flag('paper-look') && flag('two-row-header');
 ---
-<nav data-section="quick-links" aria-label="Quick links" class="-mx-4 md:mx-0">
+<nav data-section="quick-links" aria-label="Quick links" class={cn('-mx-4 md:mx-0', phoneOnly && 'lg:hidden')}>
   <ul class="scroll-fade-x flex gap-2 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] md:flex-wrap md:justify-center md:overflow-visible md:px-0 md:[mask-image:none] md:[-webkit-mask-image:none]">
     {s.items.map((b) => (
       <li class="shrink-0">

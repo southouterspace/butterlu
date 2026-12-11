@@ -1,0 +1,155 @@
+---
+// The paper look's two-row header (flag two-row-header), laid out as riflepaperco.com's
+// (Justin, 2026-12-11). Row one: Shop by Occasion and About on the left, the wordmark
+// centred, Search and Cart on the right. Row two, from lg up: Who It's For, one link per
+// group with a flyout for the groups that have people under them, then Create Your Own.
+// Phones keep row one (menu, wordmark, search, cart); the homepage's quick links stand in
+// for row two there.
+//
+// The search panel (SiteSearch.astro) is drawn at the end of the page, so its links
+// come after the page's own.
+//
+// Flyouts are native popovers: a click or Enter on the chevron opens one, Escape or an
+// outside click closes it. A mouse hovering a nav item opens it too, as Rifle's does.
+import { CREATE_HREF, MENU_GROUPS, groupHref, recipientHref } from '../catalog/taxonomy';
+import Icon from './ui/Icon.astro';
+import Wordmark from './ui/Wordmark.astro';
+import { badgeVariants, buttonVariants, cn } from './ui/variants';
+
+interface Props {
+  /** The page's path, extension stripped, for aria-current. */
+  path: string;
+}
+const { path } = Astro.props;
+const current = (href: string) => (path === href ? 'page' : undefined);
+// Row one: grey serif capitals, 13px at 400 (riflepaperco.com's "SHOP BY PATTERN").
+const utility = 'inline-flex h-11 items-center gap-2 font-serif text-[0.8125rem] leading-4 font-normal tracking-[0.04em] uppercase text-muted-foreground no-underline outline-none hover:text-foreground aria-expanded:text-foreground aria-[current=page]:text-foreground focus-visible:ring-1 focus-visible:ring-ring';
+// Row two: title case, a size up, grey that takes ink (riflepaperco.com's "Holiday", "Gift Guide").
+const navLink = 'inline-flex h-11 items-center font-serif text-base leading-5 font-normal text-muted-foreground no-underline outline-none hover:text-foreground aria-[current=page]:text-foreground focus-visible:ring-1 focus-visible:ring-ring xl:text-[1.0625rem]';
+const flyouts = MENU_GROUPS.filter((g) => g.children.length > 1);
+---
+<header class="border-b" data-two-row-header>
+  {/* Announcement bar: one line in small serif on the berry band (taste/riflepaperco). */}
+  <p class="flex min-h-9 items-center justify-center bg-announce px-4 py-2 text-center font-serif text-xs leading-4 tracking-[0.01em] text-white">
+    <span>Free U.S. shipping<span class="max-sm:hidden"> on every frame</span> · Handcrafted in our Texas studio</span>
+  </p>
+  <div class="mx-auto grid h-16 max-w-[94.5rem] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 md:px-8 lg:h-24 lg:px-12">
+    <div class="flex items-center gap-6">
+      {/* Phones and tablets: the menu sheet (no script). */}
+      <button type="button" class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-ml-2 lg:hidden')} popovertarget="site-menu" aria-label="Menu">
+        <Icon name="menu" class="size-5" />
+      </button>
+      <ul class="hidden items-center gap-6 lg:flex">
+        <li><button type="button" class={utility} popovertarget="menu-occasion">Shop by Occasion</button></li>
+        <li><a class={utility} href="/pages/about" aria-current={current('/pages/about')}>About ButterLu</a></li>
+      </ul>
+    </div>
+    <a class="text-foreground no-underline outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-4" href="/" aria-label="ButterLu home">
+      <Wordmark class="h-9 lg:h-12" />
+    </a>
+    <div class="flex items-center justify-end gap-1 lg:gap-5">
+      <button type="button" class={cn(utility, 'px-2 lg:px-0')} popovertarget="site-search" aria-label="Search">
+        <Icon name="search" class="size-5" /><span class="max-lg:hidden" aria-hidden="true">Search</span>
+      </button>
+      <a class={cn(utility, '-mr-2 px-2')} href="/cart">
+        <Icon name="shopping-bag" class="size-5" />
+        <span class="max-lg:sr-only">Cart</span>
+        <span class={cn(badgeVariants(), 'rounded-full')} data-cart-count>0</span><span class="sr-only"> items</span>
+      </a>
+      {/* Fill the count before first paint, so a shopper with frames in the cart never
+           sees 0 jump to 2. Layout's module script keeps it current. */}
+      <script is:inline>
+        try {
+          const n = JSON.parse(localStorage.getItem('butterlu.cart.v1') || '[]').reduce((s, l) => s + (Number(l && l.quantity) || 0), 0);
+          document.currentScript.previousElementSibling.querySelector('[data-cart-count]').textContent = String(n);
+        } catch {}
+      </script>
+    </div>
+  </div>
+  <nav class="hidden lg:block" aria-label="Shop">
+    <ul class="mx-auto flex h-14 max-w-[94.5rem] items-start justify-center gap-6 px-12 xl:gap-10">
+      {MENU_GROUPS.map((g) => (
+        <li class="flex items-center" data-flyout-item={g.children.length > 1 ? `menu-${g.key}` : undefined}>
+          <a class={navLink} href={groupHref(g)} aria-current={current(groupHref(g))}>{g.label}</a>
+          {g.children.length > 1 && (
+            <button type="button" class="inline-flex size-7 items-center justify-center text-muted-foreground outline-none hover:text-foreground aria-expanded:text-foreground focus-visible:ring-1 focus-visible:ring-ring aria-expanded:[&_svg]:rotate-180" popovertarget={`menu-${g.key}`} aria-label={`More ${g.label}`}>
+              <Icon name="chevron-down" class="size-3.5 transition-transform" />
+            </button>
+          )}
+        </li>
+      ))}
+      <li><a class={navLink} href={CREATE_HREF} aria-current={current(CREATE_HREF)}>Create Your Own</a></li>
+    </ul>
+  </nav>
+</header>
+{flyouts.map((g) => (
+  <nav id={`menu-${g.key}`} popover class="shop-panel" aria-label={g.label} data-flyout>
+    <div class="grid gap-8 sm:grid-cols-[1fr_3fr]">
+      <div>
+        <p class="mb-3 text-xs tracking-wide text-muted-foreground uppercase">{g.label}</p>
+        <a class="text-foreground underline-offset-4 hover:underline" href={groupHref(g)}>Shop All {g.label}</a>
+      </div>
+      <ul class="grid gap-x-8 gap-y-4 sm:grid-cols-3">
+        {g.children.map((r) => (
+          <li>
+            <a class="block text-foreground no-underline hover:underline underline-offset-4" href={recipientHref(r)}>{r.label}</a>
+            {r.hint && <span class="mt-0.5 block text-sm text-muted-foreground">{r.hint}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </nav>
+))}
+<script>
+  // Hover intent for the flyouts, for a mouse only: touch and keyboards use the chevron.
+  // Popovers in auto mode close each other, so one flyout shows at a time.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let openTimer = 0;
+    let closeTimer = 0;
+    const hoverOpened = new WeakSet<HTMLElement>();
+    const panelFor = (id: string) => document.getElementById(id);
+    const isOpen = (el: HTMLElement) => el.matches(':popover-open');
+    const scheduleClose = (panel: HTMLElement) => {
+      clearTimeout(closeTimer);
+      closeTimer = window.setTimeout(() => {
+        if (hoverOpened.has(panel) && isOpen(panel)) panel.hidePopover();
+      }, 200);
+    };
+    for (const item of document.querySelectorAll<HTMLElement>('[data-flyout-item]')) {
+      const panel = panelFor(item.dataset.flyoutItem!);
+      if (!panel) continue;
+      const trigger = item.querySelector('button');
+      item.addEventListener('mouseenter', () => {
+        clearTimeout(closeTimer);
+        clearTimeout(openTimer);
+        openTimer = window.setTimeout(() => {
+          if (isOpen(panel)) return;
+          // Passing over the nav on the way to a panel the shopper opened (Occasion,
+          // Search) leaves that panel alone.
+          if ([...document.querySelectorAll<HTMLElement>(':popover-open')].some((p) => p !== panel && !hoverOpened.has(p))) return;
+          // The chevron is the invoker, so it reads as expanded (browsers without the
+          // source option ignore it).
+          (panel.showPopover as (o?: { source?: Element }) => void).call(panel, trigger ? { source: trigger } : undefined);
+          hoverOpened.add(panel);
+        }, 120);
+      });
+      item.addEventListener('mouseleave', () => {
+        clearTimeout(openTimer);
+        scheduleClose(panel);
+      });
+      panel.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+      panel.addEventListener('mouseleave', () => scheduleClose(panel));
+      // A click on the chevron of a flyout the mouse already opened keeps it open
+      // instead of toggling it shut; after that it is the shopper's to close.
+      trigger?.addEventListener('click', (e) => {
+        if (hoverOpened.has(panel) && isOpen(panel)) {
+          e.preventDefault();
+          hoverOpened.delete(panel);
+        }
+      });
+      panel.addEventListener('toggle', (e) => {
+        if ((e as ToggleEvent).newState === 'closed') hoverOpened.delete(panel);
+      });
+    }
+  }
+</script>

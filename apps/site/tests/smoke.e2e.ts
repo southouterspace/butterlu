@@ -1,5 +1,9 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { flag } from '../src/lib/flags';
+
+// Rifle's two-row header (paper look) gives each Who It's For group its own flyout and nav link.
+const TWO_ROW = flag('paper-look') && flag('two-row-header');
 
 test('the home page renders the shop name', async ({ app, screen }) => {
   await app.open('/');
@@ -78,7 +82,7 @@ test('the Merchant Center feed lists every product with price and free US shippi
 
 test('every page carries the shop-by menus, and filtered views keep the category canonical', async ({ app }) => {
   const html = await (await fetch(new URL('/collections/grandparent-frames?for=grandma', app.baseUrl))).text();
-  expect(html.includes('popovertarget="menu-for"')).toBe(true);
+  expect(html.includes(TWO_ROW ? 'popovertarget="menu-grandparents"' : 'popovertarget="menu-for"')).toBe(true);
   expect(html.includes('href="/collections/grandparent-frames?for=grandma"')).toBe(true);
   expect(html.includes('href="/collections/all?occasion=christmas"')).toBe(true);
   expect(/<link rel="canonical" href="https:\/\/www\.butterlu\.com\/collections\/grandparent-frames">/.test(html)).toBe(true);
@@ -86,7 +90,9 @@ test('every page carries the shop-by menus, and filtered views keep the category
 
 test("Who It’s For uses Asli's labels and keeps weddings under Occasion", async ({ app }) => {
   const html = await (await fetch(new URL('/', app.baseUrl))).text();
-  const menu = html.slice(html.indexOf('id="menu-for"'), html.indexOf('id="menu-occasion"'));
+  const menu = TWO_ROW
+    ? html.slice(html.indexOf('aria-label="Shop">'), html.indexOf('</header>'))
+    : html.slice(html.indexOf('id="menu-for"'), html.indexOf('id="menu-occasion"'));
   expect(menu.includes('Pet Memorial Gifts')).toBe(true);
   expect(menu.includes('href="/collections/wedding-thank-you-frames?for=parents-of-the-couple"')).toBe(true);
   expect(menu.includes('Weddings')).toBe(false);

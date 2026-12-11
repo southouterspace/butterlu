@@ -84,7 +84,7 @@ test('the home page carries the riflepaperco-style components: quick links, prod
 test('the home page opens with a hero image, its buttons, and three value props', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/');
-  await expect(screen.getByRole('heading', 'Personalized frames for the people you want to celebrate and remember')).toBeVisible();
+  await expect(screen.getByRole('heading', 'A Gift They’ll Keep Forever')).toBeVisible();
   await expect(screen.getByRole('link', 'Shop All Frames').first()).toHaveAttribute('href', '/collections/all');
   // The hero's second button starts a blank frame (the header and the blank-frame block below share the label).
   const heroCta = await browser.evaluate(() => {

@@ -3,7 +3,7 @@ import { expect } from 'e2e';
 
 test('the home page renders the shop name', async ({ app, screen }) => {
   await app.open('/');
-  await expect(screen.getByRole('heading', 'Personalized frames for the people you want to celebrate and remember')).toBeVisible();
+  await expect(screen.getByRole('heading', 'A Gift They’ll Keep Forever')).toBeVisible();
 });
 
 test('an unknown path renders the 404 page with status 404', async ({ app, screen }) => {

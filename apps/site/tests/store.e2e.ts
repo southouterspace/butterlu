@@ -51,6 +51,8 @@ test('the home page carries the riflepaperco-style components: quick links, prod
   const row = screen.getByRole('region', 'For Grandparents');
   await expect(row.getByRole('link', 'View all')).toHaveAttribute('href', '/collections/grandparent-frames');
   await expect(row.getByRole('link', /^Grandpa Christmas Frame/)).toHaveAttribute('href', '/products/grandpa-christmas-frame');
+  // Cards end at the price (Justin, 2026-12-10).
+  await expect(row.getByText('Personalize every word')).toHaveCount(0);
   // Picture tiles: Asli's four gallery photos, two to a row from md up, one under the other on a phone.
   await expect(screen.getByRole('heading', 'In Their Home')).toBeVisible();
   const tiles = () => browser.evaluate(() => [...document.querySelectorAll('[data-section="tiles"] [data-tile]')].map((el) => Math.round(el.getBoundingClientRect().top)));
@@ -712,4 +714,22 @@ test('in the paper look, the product page and the editor split 8/4 at the header
   } finally {
     await browser.setViewport({ width: 1280, height: 800 });
   }
+});
+
+test('in the paper look, ButterLu Serif loads once from the site, and nothing calls another host', async ({ app, browser }) => {
+  if (!PAPER) return;
+  await app.open('/');
+  const r = await browser.evaluate(async () => {
+    await document.fonts.ready;
+    const urls = performance.getEntriesByType('resource').map((e) => e.name);
+    return {
+      serif: urls.filter((u) => /butterlu-serif\.[^/]*\.woff2$/.test(u)),
+      elsewhere: urls.filter((u) => new URL(u).origin !== location.origin),
+      loaded: [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'ButterLu Serif' && f.status === 'loaded'),
+    };
+  });
+  expect(r.serif).toHaveLength(1);
+  expect(new URL(r.serif[0]!).pathname.startsWith('/_astro/')).toBe(true);
+  expect(r.loaded).toBe(true);
+  expect(r.elsewhere).toEqual([]);
 });

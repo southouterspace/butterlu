@@ -13,9 +13,9 @@
 @font-face { font-family: 'Playfair Display'; src: url('/fonts/playfair-display-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Montserrat'; src: url('/fonts/montserrat-semibold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 /* The paper look's serif (src/lib/flags.ts "paper-look"), Justin's ButterLu Serif. It
-   downloads only where it is used. Subset to Latin-1 plus typographic punctuation, with
-   weight kept variable from 300 to 500 and only the layout features text needs (kern,
-   liga, ccmp, locl, case, mark): 110 KB to 29 KB. Rebuild: scripts/subset-serif.sh. */
+   downloads only where it is used. Subset to the characters the site's words use, weight
+   kept variable from 300 to 500, only the layout features text needs, no vendor names:
+   110 KB to 21 KB. Rebuild: scripts/subset-serif.sh. */
 @font-face {
   font-family: 'ButterLu Serif';
   src: url('./../assets/fonts/butterlu-serif.woff2') format('woff2');

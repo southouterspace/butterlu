@@ -822,3 +822,22 @@ test('in the paper look, the occasions sit two across on a phone and the holiday
     await browser.setViewport({ width: 1280, height: 800 });
   }
 });
+
+test('in the paper look, words read in the serif and controls in the sans, with buttons in small caps', async ({ app, browser }) => {
+  if (!PAPER) return;
+  await app.open(PRODUCT);
+  const face = (sel: string) => browser.evaluate((s) => {
+    const el = document.querySelector<HTMLElement>(s)!;
+    const cs = getComputedStyle(el);
+    return { family: cs.fontFamily.split(',')[0]!.replace(/["']/g, '').trim(), upper: cs.textTransform === 'uppercase' };
+  }, sel);
+  // Rifle Paper's system (taste/riflepaperco): headings, story copy, prices and nav in the serif.
+  expect((await face('h1')).family).toBe('ButterLu Serif');
+  expect((await face('[data-shop-actions] p')).family).toBe('ButterLu Serif');
+  expect((await face('header nav a')).family).toBe('ButterLu Serif');
+  expect(await face('[data-shop-actions] a[href$="/personalize"]')).toEqual({ family: 'ButterLu Serif', upper: true });
+  // The editor's form is the sans, for clean controls.
+  await app.open(EDITOR);
+  expect((await face('[data-form] input[type="text"]')).family).toBe('Inter Variable');
+  expect((await face('[data-form] label')).family).toBe('Inter Variable');
+});

@@ -26,6 +26,7 @@ interface Props {
   product: Product;
 }
 const { product } = Astro.props;
+const paper = flag('paper-look');
 const url = new URL(`/products/${product.handle}`, Astro.site).href;
 // The frame belongs to no collection; a design's first collection is its breadcrumb.
 const primary = COLLECTIONS.find((c) => c.handle === product.collections[0]);
@@ -132,7 +133,7 @@ const jsonLd = [
   },
 ];
 ---
-<Layout wide={flag('paper-look')} title={`${product.seoTitle} | ButterLu`} description={product.seoDescription} jsonLd={jsonLd} ogType="product" image={{ ...images[0]!, alt: product.name }}>
+<Layout wide={paper} title={`${product.seoTitle} | ButterLu`} description={product.seoDescription} jsonLd={jsonLd} ogType="product" image={{ ...images[0]!, alt: product.name }}>
   <nav class="mb-2 text-sm text-muted-foreground md:mb-6" aria-label="Breadcrumb">
     <a class="no-underline hover:text-foreground hover:underline" href="/collections/all">Shop</a>
     {primary && (<><span aria-hidden="true">/</span> <a class="no-underline hover:text-foreground hover:underline" href={`/collections/${primary.handle}`}>{primary.name}</a></>)}
@@ -142,7 +143,7 @@ const jsonLd = [
     <div class="flex min-w-0 flex-col gap-5" data-shop-actions>
       <div>
         <h1 class="text-2xl md:text-3xl">{product.name}</h1>
-        <p class="mt-1 text-lg font-semibold">{price}</p>
+        <p class={paper ? 'mt-1 text-lg text-muted-foreground' : 'mt-1 text-lg font-semibold'}>{price}</p>
         <p class="mt-2 text-muted-foreground">{product.intro}</p>
       </div>
       <div class="grid gap-2">

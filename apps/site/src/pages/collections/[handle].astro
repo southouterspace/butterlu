@@ -54,7 +54,7 @@ const jsonLd: object[] = [
   <p class="mt-2 max-w-[60ch] text-muted-foreground">{collection.intro}</p>
   <section aria-label="Designs" class="mt-6">
     <FilterBar facets={facets} total={products.length} />
-    <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{products.map((p, i) => <ProductCard product={p} eager={i < 2} />)}</ul>
+    <ul class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{products.map((p, i) => <ProductCard product={p} headingLevel="h2" eager={i < 2} />)}</ul>
     {/* Applies a menu link's filter before first paint, so the full grid doesn't flash. filters.ts takes over once loaded. */}
     <script is:inline>
       (() => {

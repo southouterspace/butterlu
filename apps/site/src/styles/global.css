@@ -227,6 +227,15 @@
   h3 {
     @apply font-heading font-semibold tracking-tight text-balance;
   }
+  /* The paper look's type system, after Rifle Paper (taste/riflepaperco): words a shopper
+     reads are the serif (display serif for headings, text serif for nav, story copy, prices
+     and small caps labels); only form controls, the editor's form and the cart are sans. */
+  [data-look='paper'] body {
+    font-family: var(--font-serif);
+  }
+  [data-look='paper'] :is(input, select, textarea, [data-form], [data-cart], .filter-sheet, .bg-picker, .toaster) {
+    font-family: var(--font-sans);
+  }
   [data-look='paper'] :is(h1, h2, h3) {
     @apply font-normal tracking-[0.015em];
   }
@@ -259,6 +268,8 @@
   font-family: var(--font-serif);
   font-size: 0.75rem;
   line-height: 1rem;
+  /* Rifle sets its caps at 0.01em in a wide Caslon; ButterLu Serif is narrower, so its
+     caps need a little more air to read at 12px. */
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }

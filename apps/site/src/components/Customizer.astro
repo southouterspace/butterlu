@@ -173,7 +173,7 @@ const legend = 'mb-2 flex items-baseline gap-2 text-sm font-medium';
 
       <dialog id={pickerId} class="bg-picker" aria-labelledby={`${pickerId}-title`} data-bg-picker>
         <div class="mx-auto mt-3 h-1.5 w-[100px] shrink-0 rounded-full bg-muted md:hidden" aria-hidden="true"></div>
-        <div class="flex items-baseline justify-between gap-3 px-5 pt-3 pb-2 md:hidden">
+        <div class="flex items-baseline justify-between gap-3 px-5 pt-3 pb-2 md:sr-only">
           <h2 id={`${pickerId}-title`} class="text-base font-medium">Background</h2>
           <span class="truncate text-sm text-muted-foreground" data-background-name>{presetBackground.name}</span>
         </div>

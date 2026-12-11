@@ -208,7 +208,7 @@ export function newSection(type: SectionType, taken: Iterable<string>): SectionD
         { label: 'Grandparents', href: '/collections/grandparent-frames' },
         { label: 'Godparents', href: '/collections/godparent-frames' },
         { label: 'Weddings', href: '/collections/wedding-thank-you-frames' },
-        { label: 'Create Your Own', href: '/collections/all' },
+        { label: 'Create Your Own', href: '/products/personalized-picture-frame/personalize' },
       ],
     };
   }

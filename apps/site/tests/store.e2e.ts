@@ -86,7 +86,12 @@ test('the home page opens with a hero image, its buttons, and three value props'
   await app.open('/');
   await expect(screen.getByRole('heading', 'Personalized frames for the people you want to celebrate and remember')).toBeVisible();
   await expect(screen.getByRole('link', 'Shop All Frames').first()).toHaveAttribute('href', '/collections/all');
-  await expect(screen.getByRole('link', 'Personalize Our Best Seller')).toHaveAttribute('href', EDITOR);
+  // The hero's second button starts a blank frame (the header and the blank-frame block below share the label).
+  const heroCta = await browser.evaluate(() => {
+    const a = document.querySelector<HTMLAnchorElement>('[data-section="hero-image"] a[href$="/personalize"]');
+    return a ? [a.textContent?.trim() ?? '', a.getAttribute('href') ?? ''] : null;
+  });
+  expect(heroCta).toEqual(['Create Your Own', '/products/personalized-picture-frame/personalize']);
   // Value props stack on a phone and sit side by side from md up.
   const tops = () =>
     browser.evaluate(() => [...document.querySelectorAll('[data-section="value-props"] li')].map((el) => Math.round(el.getBoundingClientRect().top)));
@@ -125,7 +130,7 @@ test('a category offers its designs, then a blank frame to create your own, and 
   await expect(screen.getByRole('heading', 'Ready-made designs')).toHaveCount(0);
   await expect(screen.getByRole('button', 'Filter')).toBeVisible();
   await expect(screen.getByRole('heading', 'Create your own frame')).toBeVisible();
-  await expect(screen.getByRole('link', 'Start Your Own Frame')).toBeVisible();
+  await expect(screen.getByRole('link', 'Create Your Own').last()).toHaveAttribute('href', '/products/personalized-picture-frame/personalize');
 
   await app.open(EDITOR);
   if (PAPER) {

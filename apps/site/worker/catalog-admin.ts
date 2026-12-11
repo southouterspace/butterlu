@@ -20,6 +20,7 @@ import {
 } from '../src/catalog/doc';
 import { PAGE_KEYS, checkPage, checkQuestions, pageFrom, questionsFrom, type PageDoc, type QuestionDoc } from '../src/catalog/pages';
 import { isIllustration } from '../src/catalog/illustrations';
+import { seasonFrom, type Season } from '../src/catalog/seasons';
 import { FILE_KEY, MAX_SHEET_BYTES, SHEET, checkPatterns, imageSize, livePatterns, patternsFrom, type PatternsDoc } from '../src/catalog/patterns';
 import { flag, type Env as FlagEnv } from '../src/lib/flags';
 import { signInMode } from './admin-auth';
@@ -115,7 +116,11 @@ export function mergeDrafts(live: CatalogDoc, rows: DraftRow[]): { doc: CatalogD
       for (const o of live.taxonomy.occasions) {
         const d = tax.occasions.find((x) => x.key === o.key);
         if (!d) tax.occasions.push(structuredClone(o));
-        else if (d.illustration === undefined && o.illustration) d.illustration = o.illustration;
+        else {
+          if (d.illustration === undefined && o.illustration) d.illustration = o.illustration;
+          // A draft saved before seasons existed takes the site's; null is "never", chosen.
+          if (d.season === undefined && o.season) d.season = structuredClone(o.season);
+        }
       }
       doc.taxonomy = tax;
       changes.push({ kind: 'taxonomy', id: 'all', name: 'Shop-by lists', isNew: false, stale: stale(row, live.taxonomy), at, by });
@@ -272,6 +277,13 @@ export function categoryFrom(raw: unknown, before: CategoryDoc, by: string, now:
 /** A drawing the site has, or "" for one she cleared; anything else is left unset. */
 const illustrationFrom = (v: unknown): { illustration?: string } => (isIllustration(v) || v === '' ? { illustration: v } : {});
 
+/** A season that makes sense, or null for one she switched off; anything else is left unset. */
+const seasonField = (v: unknown): { season?: Season | null } => {
+  if (v === null) return { season: null };
+  const s = seasonFrom(v);
+  return s ? { season: s } : {};
+};
+
 export function taxonomyFrom(raw: unknown): TaxonomyDoc {
   const r = isRecord(raw) ? raw : {};
   const groups = Array.isArray(r.groups)
@@ -294,6 +306,7 @@ export function taxonomyFrom(raw: unknown): TaxonomyDoc {
         label: str(o.label, 60).trim(),
         ...(typeof o.collection === 'string' && o.collection ? { collection: o.collection.slice(0, 100) } : {}),
         ...illustrationFrom(o.illustration),
+        ...seasonField(o.season),
       }))
     : [];
   return { groups, occasions };

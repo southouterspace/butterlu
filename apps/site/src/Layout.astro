@@ -6,6 +6,7 @@ import Wordmark from './components/ui/Wordmark.astro';
 import HeaderTwoRow from './components/HeaderTwoRow.astro';
 import SiteSearch from './components/SiteSearch.astro';
 import { flag } from './lib/flags';
+import AnnouncementBar from './components/AnnouncementBar.astro';
 import { badgeVariants, buttonVariants, cn } from './components/ui/variants';
 import './styles/global.css';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
@@ -103,10 +104,7 @@ const pageHandle = pageType === 'product' || pageType === 'personalize' || pageT
       <HeaderTwoRow path={path} />
     ) : paper ? (
       <header class="border-b">
-        {/* Announcement bar: one line in small serif on the berry band (taste/riflepaperco). */}
-        <p class="flex min-h-9 items-center justify-center bg-announce px-4 py-2 text-center font-serif text-xs leading-4 tracking-[0.01em] text-white">
-          <span>Free U.S. shipping<span class="max-sm:hidden"> on every frame</span> · Handcrafted in our Texas studio</span>
-        </p>
+        <AnnouncementBar />
         {/* One row: the wordmark on the left (after the menu button on phones), the nav
              centred, the cart on the right. The side columns share the spare width, so the
              nav sits at the true centre of the header. */}

@@ -7,15 +7,19 @@
 import ImagePlaceholder from './media/ImagePlaceholder.astro';
 import { SHOW_PLACEHOLDERS } from '../lib/placeholders';
 import { flag } from '../lib/flags';
+import { encodeSeason, type Season } from '../catalog/seasons';
 const paper = flag('paper-look');
 
 interface Props {
   href: string;
   label: string;
+  /** A holiday's season: in it, the card moves first in its grid and shows its order-by day (worker/seasons.ts). */
+  season?: Season;
 }
 const { href, label } = Astro.props;
+const season = flag('occasion-seasons') ? Astro.props.season : undefined;
 ---
-<li>
+<li data-season={season ? encodeSeason(season) : undefined} class={season ? 'data-in-season:order-first' : undefined}>
   <a
     href={href}
     data-shop-by-card
@@ -23,5 +27,6 @@ const { href, label } = Astro.props;
   >
     {SHOW_PLACEHOLDERS && <ImagePlaceholder ratio="1 / 1" class={paper ? 'border-0 bg-band' : 'rounded-3xl'} iconClass="size-6" />}
     <span class={paper ? 'px-1 pb-1 [overflow-wrap:anywhere] hyphens-auto group-hover:underline group-hover:decoration-1 underline-offset-4' : 'px-1 pb-1 group-hover:underline group-hover:decoration-1 underline-offset-4'}>{label}</span>
+    {season && <span hidden data-season-note class="-mt-1 px-1 pb-1 text-xs whitespace-nowrap text-muted-foreground sm:-mt-2 sm:text-sm" />}
   </a>
 </li>

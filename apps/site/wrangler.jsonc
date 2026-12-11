@@ -14,7 +14,9 @@
     "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/media/*", "/review-photos/*", "/admin", "/admin/*"]
+    // The store's pages run the Worker first too, so a holiday is promoted in its season
+    // with no rebuild (worker/seasons.ts). Everything else is served straight from assets.
+    "run_worker_first": ["/api/*", "/media/*", "/review-photos/*", "/admin", "/admin/*", "/", "/collections", "/collections/*", "/products/*", "/pages/*", "/cart", "/checkout/*"]
   },
   "observability": { "enabled": true },
   // Checkout and recovery controls (docs/11). Change them here and push; a value

@@ -9,6 +9,7 @@ import { collectionCopy, productIdeas, type Idea } from './copy';
 import { COLLECTIONS, DESIGNS, collectionProducts, readyAsShown } from './products';
 import { livePages, liveQuestions, type PageDoc, type QuestionDoc } from './pages';
 import { OCCASIONS, RECIPIENT_GROUPS, tagsFor } from './taxonomy';
+import type { Season } from './seasons';
 
 export type SeoStatus = 'approved' | 'draft' | 'empty';
 
@@ -85,6 +86,8 @@ export interface OccasionDoc {
   collection?: string;
   /** A key from src/catalog/illustrations.ts: the drawing on its home card. "" is none, chosen. */
   illustration?: string;
+  /** When it's promoted each year (src/catalog/seasons.ts); null is never, chosen. */
+  season?: Season | null;
 }
 
 export interface TaxonomyDoc {
@@ -157,6 +160,7 @@ export function liveCatalog(): CatalogDoc {
       label: o.label,
       ...(o.collection ? { collection: o.collection } : {}),
       ...(o.illustration ? { illustration: o.illustration } : {}),
+      ...(o.season ? { season: structuredClone(o.season) } : {}),
     })),
   };
   return { templates, categories, taxonomy, pages: livePages(), questions: liveQuestions() };

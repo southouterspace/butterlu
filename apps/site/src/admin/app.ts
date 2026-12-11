@@ -54,6 +54,7 @@ import {
 } from '../catalog/pages';
 import { MAX_SHEET_BYTES, colourLabel, slugifyKey, type ColourDoc, type PatternDoc, type PatternsDoc } from '../catalog/patterns';
 import { backgroundAttrs, backgroundUrl, fontCss, frameSvg } from '../lib/frame-svg';
+import { DEFAULT_ORDER_BY_DAYS, SEASON_MONTHS, SEASON_ORDINALS, SEASON_WEEKDAYS, describeRule, formatDay, nextWindow, seasonFrom, studioToday, type Season } from '../catalog/seasons';
 import { fontsReady, placementsInBrowser } from '../scripts/measure';
 
 interface CatalogResponse {
@@ -1664,6 +1665,90 @@ function adder(adderId: string, label: string, button: string, placeholder: stri
   return h('div', { class: 'adder' }, field(label, box), btn(button, go));
 }
 
+/**
+ * When an occasion is promoted each year (src/catalog/seasons.ts): its date, how early the
+ * site starts naming it, and the last day to order in time. `o.season` null is never.
+ */
+/** Season number fields showing an error: a save waits until they're fixed, so what's saved is what's on screen. */
+const badSeasonFields = new Set<HTMLInputElement>();
+
+function seasonEditor(o: { season?: Season | null }): HTMLElement {
+  const box = h('div', { class: 'season' });
+  // What she last set, kept while she flips "Promote" off and on again.
+  let kept: Season = o.season ?? { rule: { kind: 'weekday', month: 5, weekday: 0, nth: 2 }, startDays: 35, orderByDays: DEFAULT_ORDER_BY_DAYS };
+  const num = (v: number, lo: number, hi: number, set: (n: number) => void) => {
+    const el = input(String(v), { inputmode: 'numeric', maxlength: 3, autocomplete: 'off', class: 'narrow' });
+    el.addEventListener('input', () => {
+      const n = Number(el.value);
+      const ok = el.value.trim() !== '' && Number.isInteger(n) && n >= lo && n <= hi;
+      setFieldError(el, ok ? null : `A whole number from ${lo} to ${hi}.`);
+      if (ok) badSeasonFields.delete(el);
+      else badSeasonFields.add(el);
+      if (ok) set(n);
+    });
+    return el;
+  };
+  function paint() {
+    const on = Boolean(o.season);
+    const kind = select(
+      [
+        { value: 'off', label: 'Not promoted' },
+        { value: 'fixed', label: 'On a date' },
+        { value: 'weekday', label: 'On a weekday' },
+      ],
+      on ? o.season!.rule.kind : 'off',
+      {
+        onchange: () => {
+          if (kind.value === 'off') o.season = null;
+          else {
+            const r = kept.rule;
+            const rule: Season['rule'] =
+              kind.value === 'fixed'
+                ? { kind: 'fixed', month: r.month, day: r.kind === 'fixed' ? r.day : 1 }
+                : { kind: 'weekday', month: r.month, weekday: r.kind === 'weekday' ? r.weekday : 0, nth: r.kind === 'weekday' ? r.nth : 1 };
+            o.season = kept = { ...kept, rule };
+          }
+          paint();
+        },
+      },
+    );
+    const kids: HTMLElement[] = [field('Promote each year', kind)];
+    const s = o.season;
+    const update = () => {
+      const valid = s && seasonFrom(s);
+      if (valid) kept = valid;
+      summary.textContent = summaryText();
+    };
+    if (s) {
+      const r = s.rule;
+      const month = select(SEASON_MONTHS.map((m, i) => ({ value: String(i + 1), label: m })), String(r.month), { onchange: () => ((r.month = Number(month.value)), update()) });
+      if (r.kind === 'fixed') {
+        kids.push(field('Month', month), field('Day', num(r.day, 1, 31, (n) => ((r.day = n), update()))));
+      } else {
+        const nth = select(SEASON_ORDINALS.map((x) => ({ value: String(x.n), label: x.label })), String(r.nth), { onchange: () => ((r.nth = Number(nth.value)), update()) });
+        const wd = select(SEASON_WEEKDAYS.map((d, i) => ({ value: String(i), label: d })), String(r.weekday), { onchange: () => ((r.weekday = Number(wd.value)), update()) });
+        kids.push(field('Which', nth), field('Day', wd), field('Of', month));
+      }
+      kids.push(
+        field('Start, days ahead', num(s.startDays, 1, 120, (n) => ((s.startDays = n), update()))),
+        field('Last order, weekdays ahead', num(s.orderByDays, 0, 30, (n) => ((s.orderByDays = n), update()))),
+      );
+    }
+    const summaryText = () => {
+      const v = o.season && seasonFrom(o.season);
+      if (!o.season) return 'The site never singles it out.';
+      if (!v) return 'Check the date: that day doesn’t exist.';
+      const w = nextWindow(v, studioToday());
+      if (!w) return 'Check the date: that day doesn’t exist.';
+      return `${describeRule(v.rule)}, next on ${formatDay(w.holiday, true)}, ${w.holiday.slice(0, 4)}. The site names it from ${formatDay(w.start)} until ${formatDay(w.orderBy)}, the last day to order for it to arrive in time.`;
+    };
+    const summary = h('p', { class: 'hint' }, summaryText());
+    box.replaceChildren(h('div', { class: 'row' }, ...kids), summary);
+  }
+  paint();
+  return box;
+}
+
 function shopBy(): HTMLElement {
   const tax = structuredClone(data.doc.taxonomy);
   const errorSlot = h('div', {});
@@ -1723,7 +1808,7 @@ function shopBy(): HTMLElement {
                 else delete o.collection;
               },
             });
-            return h('li', {}, field('Name', ol), field('Opens', page), movers(oi, tax.occasions.length, o.label, (d) => moveOcc(oi, d)));
+            return h('li', {}, field('Name', ol), field('Opens', page), movers(oi, tax.occasions.length, o.label, (d) => moveOcc(oi, d)), seasonEditor(o));
           }),
         );
         const fc = fieldCard(
@@ -1746,6 +1831,10 @@ function shopBy(): HTMLElement {
   async function doSave() {
     try {
       fixLabels();
+      for (const el of badSeasonFields) if (!el.isConnected) badSeasonFields.delete(el);
+      if (badSeasonFields.size) throw new Error('Fix the season numbers marked in red first.');
+      const badSeason = tax.occasions.find((o) => o.season && !seasonFrom(o.season));
+      if (badSeason) throw new Error(`Check the season for ${badSeason.label}: that day doesn’t exist or a number is out of range.`);
       await api('/taxonomy', { method: 'PUT', body: JSON.stringify(tax) });
       await reload();
       markClean();

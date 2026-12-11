@@ -11,6 +11,7 @@
 //
 // Flyouts are native popovers: a click or Enter on the chevron opens one, Escape or an
 // outside click closes it. A mouse hovering a nav item opens it too, as Rifle's does.
+import AnnouncementBar from './AnnouncementBar.astro';
 import { CREATE_HREF, MENU_GROUPS, groupHref, recipientHref } from '../catalog/taxonomy';
 import Icon from './ui/Icon.astro';
 import Wordmark from './ui/Wordmark.astro';
@@ -29,10 +30,7 @@ const navLink = 'inline-flex h-11 items-center font-serif text-base leading-5 fo
 const flyouts = MENU_GROUPS.filter((g) => g.children.length > 1);
 ---
 <header class="border-b" data-two-row-header>
-  {/* Announcement bar: one line in small serif on the berry band (taste/riflepaperco). */}
-  <p class="flex min-h-9 items-center justify-center bg-announce px-4 py-2 text-center font-serif text-xs leading-4 tracking-[0.01em] text-white">
-    <span>Free U.S. shipping<span class="max-sm:hidden"> on every frame</span> · Handcrafted in our Texas studio</span>
-  </p>
+  <AnnouncementBar />
   <div class="mx-auto grid h-16 max-w-[94.5rem] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 md:px-8 lg:h-24 lg:px-12">
     <div class="flex items-center gap-6">
       {/* Phones and tablets: the menu sheet (no script). */}

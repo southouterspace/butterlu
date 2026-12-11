@@ -9,6 +9,7 @@ import { BEST_SELLING } from '../catalog/best-selling';
 import { FEATURED, productByHandle } from '../catalog/products';
 import { SHOW_PLACEHOLDERS } from '../lib/placeholders';
 import { flag } from '../lib/flags';
+import { encodeSeason } from '../catalog/seasons';
 import { livePage } from '../catalog/pages';
 import PageSections from '../components/sections/PageSections.astro';
 import { OCCASIONS, MENU_GROUPS, groupHref, occasionHref } from '../catalog/taxonomy';
@@ -40,6 +41,8 @@ const jsonLd = [
 ];
 const lifeEvents = OCCASIONS.filter((o) => !o.holiday);
 const holidays = OCCASIONS.filter((o) => o.holiday);
+// In a holiday's season its row of holidays moves above the life events (worker/seasons.ts).
+const holidaySeasons = flag('occasion-seasons') ? holidays.flatMap((o) => (o.season ? [encodeSeason(o.season)] : [])).join(',') : '';
 ---
 <Layout wide={paper} title="Personalized Picture Frames and Keepsake Gifts | ButterLu" description="Personalized picture frames handcrafted in our Texas studio for grandparents, godparents, weddings, new babies and pet memorials. See it before you buy." jsonLd={jsonLd} image={{ src: `/products/${hero.handle}.jpg`, width: 1200, height: 1200, alt: hero.name }}>
   {/* The top of the homepage is Asli's page components (src/catalog/pages.json),
@@ -71,7 +74,7 @@ const holidays = OCCASIONS.filter((o) => o.holiday);
     </ul>
     <h3 id="by-occasion" class={paper ? 'mt-10 mb-4 text-center text-xl' : 'mt-8 mb-3 text-base font-medium'}>{paper ? 'What’s the Occasion?' : 'Or by Occasion'}</h3>
     {paper ? (
-      <>
+      <div class="flex flex-col gap-3 sm:gap-4">
         {/* Life events two across on a phone so long names fit, holidays three across
             (Justin, 2026-12-10). */}
         {lifeEvents.length > 0 && (
@@ -80,14 +83,14 @@ const holidays = OCCASIONS.filter((o) => o.holiday);
           </ul>
         )}
         {holidays.length > 0 && (
-          <ul class="mt-3 grid grid-cols-3 gap-3 sm:mt-4 sm:gap-4" aria-label="Holidays">
-            {holidays.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} />)}
+          <ul class="grid grid-cols-3 gap-3 data-in-season:order-first sm:gap-4" aria-label="Holidays" data-season={holidaySeasons || undefined}>
+            {holidays.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} season={o.season} />)}
           </ul>
         )}
-      </>
+      </div>
     ) : (
       <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6">
-        {OCCASIONS.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} />)}
+        {OCCASIONS.map((o) => <ShopByCard href={occasionHref(o)} label={o.label} season={o.season} />)}
       </ul>
     )}
   </section>

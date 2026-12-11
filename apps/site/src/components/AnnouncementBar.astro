@@ -1,0 +1,17 @@
+---
+// The paper look's announcement bar: one line in small serif on the berry band
+// (taste/riflepaperco). In a holiday's season it names the holiday and its order-by day
+// instead (src/catalog/seasons.ts): the build lists every holiday that has a season as a
+// hidden link, and worker/seasons.ts shows the one in season per request and removes the rest.
+import { OCCASIONS, occasionHref } from '../catalog/taxonomy';
+import { encodeSeason } from '../catalog/seasons';
+import { flag } from '../lib/flags';
+
+const seasonal = flag('occasion-seasons') ? OCCASIONS.filter((o) => o.season) : [];
+---
+<p class="flex min-h-9 items-center justify-center bg-announce px-4 py-2 text-center font-serif text-xs leading-4 tracking-[0.01em] text-white">
+  {seasonal.map((o) => (
+    <a hidden data-season-bar data-season={encodeSeason(o.season!)} data-season-label={o.label} href={occasionHref(o)} class="text-white underline-offset-4 hover:underline">{o.label}</a>
+  ))}
+  <span data-season-default={seasonal.length ? '' : undefined}>Free U.S. shipping<span class="max-sm:hidden"> on every frame</span> · Handcrafted in our Texas studio</span>
+</p>

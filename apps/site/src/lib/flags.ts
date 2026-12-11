@@ -26,6 +26,10 @@ export const FLAGS = {
    * the left, the wordmark centred, Search and Cart on the right, and under them the Who
    * It's For nav with flyouts, Create Your Own last. Needs paper-look. Justin, 2026-12-11. */
   'two-row-header': ['local', 'preview', 'stage'],
+  /** Holidays promoted in their season: the announcement bar names the next one and its
+   * order-by date, and its home card moves first (src/catalog/seasons.ts, worker/seasons.ts).
+   * Justin, 2026-12-11. */
+  'occasion-seasons': ['local', 'preview', 'stage'],
 } as const satisfies Record<string, readonly Env[]>;
 export type Flag = keyof typeof FLAGS;
 

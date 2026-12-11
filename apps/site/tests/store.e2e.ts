@@ -947,3 +947,27 @@ test('the two-row header: occasion and about left, the wordmark centred, search 
     await browser.setViewport({ width: 1280, height: 800 });
   }
 });
+
+test('a holiday is promoted in its season: the bar names it and its card moves first', async ({ app, browser, screen }) => {
+  // ?on= stands in for today outside production (worker/seasons.ts).
+  await app.open('/?on=2026-07-01');
+  expect(await browser.evaluate(() => document.querySelectorAll('[data-season-bar], [data-in-season], [data-season-note]').length)).toBe(0);
+  if (!flag('occasion-seasons') || !PAPER) return;
+  await expect(screen.getByText(/Free U\.S\. shipping/).first()).toBeVisible();
+  // Mother's Day 2027 is Sunday May 9; 12 business days before is Thursday Apr 22.
+  await app.open('/?on=2027-04-20');
+  await expect(screen.getByRole('link', /Mother’s Day is .*May 9 · Order by Apr 22/)).toHaveAttribute('href', '/collections/all?occasion=mothers-day');
+  expect(await browser.evaluate(() => document.querySelectorAll('[data-season-bar]').length)).toBe(1);
+  const order = await browser.evaluate(() => {
+    const holidays = document.querySelector('ul[aria-label="Holidays"]')!;
+    const first = [...holidays.parentElement!.children].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+    const cards = [...holidays.querySelectorAll('li')].sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+    return { holidaysFirst: first === holidays, firstCard: cards[0]!.textContent };
+  });
+  expect(order.holidaysFirst).toBe(true);
+  expect(order.firstCard).toContain('Mother’s Day');
+  expect(order.firstCard).toContain('Order by Apr 22');
+  // On the last day to order it says so.
+  await app.open('/?on=2027-04-22');
+  await expect(screen.getByRole('link', /Mother’s Day is .*Last day to order/)).toBeVisible();
+});
